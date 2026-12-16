@@ -300,7 +300,7 @@ body.icons #tools button{height:48px}
   <section>
    <h3>Trace a photo</h3>
    <div id="traceBox">
-    <div class="brow"><button id="trAdd">Add photo</button><button id="trEye" hidden>Hide</button><button id="trDel" hidden aria-label="Remove photo">✕</button></div>
+    <div class="brow"><button id="trAdd">Add photo</button><button id="phIns">Add photo to drawing</button><button id="trEye" hidden>Hide</button><button id="trDel" hidden aria-label="Remove photo">✕</button></div>
     <div class="sl" id="trOp" hidden style="grid-template-columns:4em 1fr;margin-top:4px">Fade<input type="range" id="trOpac" min="5" max="90" value="35"></div>
    </div>
   </section>
@@ -675,13 +675,13 @@ view.addEventListener('pointerdown',e=>{
  try{view.setPointerCapture(e.pointerId)}catch(_){}
  const p=pt(e);
  if(tool==='pick')return pick(p);
+ if(tool==='lasso')return lassoDown(p,e);
  const L=layer();
  if(!L.visible){toast('This layer is hidden. Tap the eye to show it.');return}
  if(L.locked){toast('"'+L.name+'" is locked. Pick another layer to draw on.');return}
  if(tool==='fill')return doFill(p);
- if(tool==='lasso')return lassoDown(p,e);
  if(tool==='text'&&!sel&&ptHit(p)){const o=P.ptext[frame().id];ptDrag={id:e.pointerId,ox:p.x-o.cx,oy:p.y-o.y,sx:p.x,sy:p.y,moved:false};return}
- if(tool==='text'){if(sel&&p.x>=sel.x&&p.y>=sel.y&&p.x<=sel.x+sel.cv.width*sel.s&&p.y<=sel.y+sel.cv.height*sel.s)return lassoDown(p,e);commitSel();openText('',p,null,false);return}
+ if(tool==='text'){if(inSel(p))return lassoDown(p,e);commitSel();openText('',p,null,false);return}
  stroke={id:e.pointerId,touch:e.pointerType==='touch',pen:e.pointerType==='pen',lid:L.id,f:frame(),erase:tool==='eraser',kind:tool,col:color,
   alpha:(tool==='marker'?.5:tool==='crayon'?.92:tool==='pencil'?.9:tool==='water'?.85:1)*alpha,pts:[p],bb:[p.x,p.y,p.x,p.y],drawn:false,sym,shape,shFill};
  if(stroke.pen&&p.alt<.75&&(tool==='pen'||tool==='crayon'||tool==='pencil')){stroke.kind='shade';stroke.alpha*=.55}
@@ -782,7 +782,7 @@ $('#txGo').onclick=()=>{if(!$('#txIn').value.trim()){toast('Type some words firs
  commitSel();const c=textCanvas(),f=frame(),lc=getCv(f,lid,true),before=lc.getContext('2d').getImageData(0,0,W,H);
  let x,y;if(txAt){x=txAt.x-c.width/2;y=txAt.y-c.height/2}else{x=(W-c.width)/2;y=H-c.height-40}
  x=Math.max(-c.width/2,Math.min(W-c.width/2,x));y=Math.max(0,Math.min(H-c.height,y));
- sel={cv:c,x,y,s:1,f,lid,before};$('#selBar').hidden=false;req();toast('Drag the words where you want them, then tap Done')};
+ mkSel([{lid,cv:c,before}],x,y,f);toast('Drag the words where you want them, then tap Done')};
 $('#nPlace').onclick=()=>{commitSel();if(P.ptext&&P.ptext[frame().id]){ptEdit();return}const t=(P.notes[frame().id]||'').trim();openText(t,null,'Words',true);if(!t)toast('This page\'s notepad is empty, so type the words here')};
 
 /* linked page words (storybook): drawn from the page notepad, so edits show live */
@@ -796,36 +796,40 @@ function ptEdit(){const f=frame(),o=P.ptext[f.id];txFont=o.font;txAl=o.al;txBoxO
 $('#txDel').onclick=()=>{delete P.ptext[frame().id];$('#mText').hidden=true;touchMeta();thumb(frame());req()};
 
 /* ---------- lasso ---------- */
+/* sel = {parts:[{lid,cv,before}], x,y,s,f, w,h} floating pixels, one canvas per layer they came from */
 let lasso=null,sel=null;
+const inSel=p=>sel&&p.x>=sel.x&&p.y>=sel.y&&p.x<=sel.x+sel.w*sel.s&&p.y<=sel.y+sel.h*sel.s;
+function mkSel(parts,x,y,f){sel={parts,x,y,s:1,f,w:parts[0].cv.width,h:parts[0].cv.height};$('#selBar').hidden=false;req()}
 function lassoDown(p,e){
- if(sel&&p.x>=sel.x&&p.y>=sel.y&&p.x<=sel.x+sel.cv.width*sel.s&&p.y<=sel.y+sel.cv.height*sel.s){lasso={id:e.pointerId,drag:true,ox:p.x-sel.x,oy:p.y-sel.y};return}
+ if(inSel(p)){lasso={id:e.pointerId,drag:true,ox:p.x-sel.x,oy:p.y-sel.y};return}
  commitSel();lasso={id:e.pointerId,pts:[p]};req()}
 function lassoMove(p){if(lasso.drag){sel.x=p.x-lasso.ox;sel.y=p.y-lasso.oy;req();return}const l=lasso.pts[lasso.pts.length-1];if(Math.hypot(p.x-l.x,p.y-l.y)>2)lasso.pts.push(p);req()}
+function hasInk(c){const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;for(let i=3;i<d.length;i+=8)if(d[i]>8)return true;return false}
 function lassoUp(){const L=lasso;lasso=null;if(L.drag){req();return}
  const pts=L.pts;if(pts.length<4){req();return}
  let x1=W,y1=H,x2=0,y2=0;for(const q of pts){x1=Math.min(x1,q.x);y1=Math.min(y1,q.y);x2=Math.max(x2,q.x);y2=Math.max(y2,q.y)}
  x1=Math.max(0,Math.floor(x1));y1=Math.max(0,Math.floor(y1));x2=Math.min(W,Math.ceil(x2));y2=Math.min(H,Math.ceil(y2));
  if(x2-x1<4||y2-y1<4){req();return}
- const f=frame(),c=f.cv[lid];if(!c){toast('Nothing on this layer there. Pick the layer you drew on.');req();return}
- const path=new Path2D();path.moveTo(pts[0].x,pts[0].y);for(const q of pts)path.lineTo(q.x,q.y);path.closePath();
- const ctx=c.getContext('2d'),before=ctx.getImageData(0,0,W,H);
- const fc=mk(x2-x1,y2-y1),fx=fc.getContext('2d');fx.save();fx.translate(-x1,-y1);fx.clip(path);fx.drawImage(c,0,0);fx.restore();
- const d=fx.getImageData(0,0,fc.width,fc.height).data;let any=false;for(let i=3;i<d.length;i+=16)if(d[i]){any=true;break}
- if(!any){toast('Nothing on "'+layer().name+'" inside that loop. Pick the layer you drew on.');req();return}
- ctx.save();ctx.globalCompositeOperation='destination-out';ctx.fill(path);ctx.restore();
- sel={cv:fc,x:x1,y:y1,s:1,f,lid,before,path};$('#selBar').hidden=false;req()}
+ const f=frame(),path=new Path2D();path.moveTo(pts[0].x,pts[0].y);for(const q of pts)path.lineTo(q.x,q.y);path.closePath();
+ const parts=[];let lockedHit=null;
+ for(const Ly of P.layers){const c=f.cv[Ly.id];if(!c||!Ly.visible)continue;
+  const fc=mk(x2-x1,y2-y1),fx=fc.getContext('2d');fx.save();fx.translate(-x1,-y1);fx.clip(path);fx.drawImage(c,0,0);fx.restore();
+  if(!hasInk(fc))continue;if(Ly.locked){lockedHit=lockedHit||Ly;continue}
+  const ctx=c.getContext('2d'),before=ctx.getImageData(0,0,W,H);ctx.save();ctx.globalCompositeOperation='destination-out';ctx.fill(path);ctx.restore();parts.push({lid:Ly.id,cv:fc,before})}
+ if(!parts.length){toast(lockedHit?'That part is on "'+lockedHit.name+'", which is locked. Tap its lock in Layers, then lasso again.':P.trace&&P.trace.visible?'The tracing photo is only a guide and can\'t be moved. Draw on top of it, or use Add photo to drawing.':'Nothing inside that loop to grab.');req();return}
+ mkSel(parts,x1,y1,f);if(lockedHit)toast('Grabbed everything except "'+lockedHit.name+'", which is locked.')}
 function drawSel(){
  if(lasso&&lasso.pts){const q=lasso.pts;vctx.save();vctx.lineWidth=2;vctx.setLineDash([8,6]);vctx.strokeStyle='#3d6bff';vctx.beginPath();vctx.moveTo(q[0].x,q[0].y);for(const r of q)vctx.lineTo(r.x,r.y);vctx.stroke();vctx.restore()}
- if(sel&&sel.f===frame()){const w=sel.cv.width*sel.s,h=sel.cv.height*sel.s;vctx.drawImage(sel.cv,sel.x,sel.y,w,h);vctx.save();vctx.lineWidth=2;vctx.setLineDash([8,6]);vctx.strokeStyle='#3d6bff';vctx.strokeRect(sel.x,sel.y,w,h);vctx.restore()}}
-function commitSel(){if(!sel)return;const S=sel;sel=null;$('#selBar').hidden=true;
- const c=getCv(S.f,S.lid,true),ctx=c.getContext('2d');ctx.drawImage(S.cv,S.x,S.y,S.cv.width*S.s,S.cv.height*S.s);
- pushUndo({f:S.f.id,l:S.lid,x:0,y:0,before:S.before,after:ctx.getImageData(0,0,W,H)});changed(S.f,S.lid)}
+ if(sel&&sel.f===frame()){const w=sel.w*sel.s,h=sel.h*sel.s;for(const Ly of P.layers){const pt_=sel.parts.find(q=>q.lid===Ly.id);if(pt_&&Ly.visible)vctx.drawImage(pt_.cv,sel.x,sel.y,w,h)}vctx.save();vctx.lineWidth=2;vctx.setLineDash([8,6]);vctx.strokeStyle='#3d6bff';vctx.strokeRect(sel.x,sel.y,w,h);vctx.restore()}}
+function selUndo(S,stamp){const items=[];for(const q of S.parts){if(!P.layers.some(l=>l.id===q.lid))continue;const ctx=getCv(S.f,q.lid,true).getContext('2d');if(stamp)ctx.drawImage(q.cv,S.x,S.y,S.w*S.s,S.h*S.s);items.push({f:S.f.id,l:q.lid,x:0,y:0,before:q.before,after:ctx.getImageData(0,0,W,H)});changed(S.f,q.lid)}
+ if(items.length===1)pushUndo(items[0]);else if(items.length)pushUndo({fn:1,undo:()=>items.forEach(u=>apply(u,'undo')),redo:()=>items.forEach(u=>apply(u,'redo'))})}
+function commitSel(){if(!sel)return;const S=sel;sel=null;$('#selBar').hidden=true;selUndo(S,true)}
 $('#sDone').onclick=()=>commitSel();
-$('#sDel').onclick=()=>{if(!sel)return;const S=sel;sel=null;$('#selBar').hidden=true;const ctx=getCv(S.f,S.lid,true).getContext('2d');pushUndo({f:S.f.id,l:S.lid,x:0,y:0,before:S.before,after:ctx.getImageData(0,0,W,H)});changed(S.f,S.lid)};
-$('#sCopy').onclick=()=>{if(!sel)return;const S=sel;const ctx=getCv(S.f,S.lid,true).getContext('2d');ctx.drawImage(S.cv,S.x,S.y,S.cv.width*S.s,S.cv.height*S.s);
- const nc=mk(S.cv.width,S.cv.height);nc.getContext('2d').drawImage(S.cv,0,0);sel={...S,cv:nc,x:S.x+30,y:S.y+30};req();toast('Copy made. Drag it where you want it.')};
-$('#sFlip').onclick=()=>{if(!sel)return;const nc=mk(sel.cv.width,sel.cv.height),x=nc.getContext('2d');x.translate(nc.width,0);x.scale(-1,1);x.drawImage(sel.cv,0,0);sel.cv=nc;req()};
-function selScale(k){if(!sel)return;const w=sel.cv.width*sel.s,h=sel.cv.height*sel.s;const ns=Math.max(.1,Math.min(6,sel.s*k));sel.x+=(w-sel.cv.width*ns)/2;sel.y+=(h-sel.cv.height*ns)/2;sel.s=ns;req()}
+$('#sDel').onclick=()=>{if(!sel)return;const S=sel;sel=null;$('#selBar').hidden=true;selUndo(S,false)};
+$('#sCopy').onclick=()=>{if(!sel)return;const S=sel;for(const q of S.parts)getCv(S.f,q.lid,true).getContext('2d').drawImage(q.cv,S.x,S.y,S.w*S.s,S.h*S.s);
+ const parts=S.parts.map(q=>{const nc=mk(q.cv.width,q.cv.height);nc.getContext('2d').drawImage(q.cv,0,0);return{lid:q.lid,cv:nc,before:q.before}});sel={...S,parts,x:S.x+30,y:S.y+30};req();toast('Copy made. Drag it where you want it.')};
+$('#sFlip').onclick=()=>{if(!sel)return;sel.parts.forEach(q=>{const nc=mk(q.cv.width,q.cv.height),x=nc.getContext('2d');x.translate(nc.width,0);x.scale(-1,1);x.drawImage(q.cv,0,0);q.cv=nc});req()};
+function selScale(k){if(!sel)return;const w=sel.w*sel.s,h=sel.h*sel.s;const ns=Math.max(.1,Math.min(6,sel.s*k));sel.x+=(w-sel.w*ns)/2;sel.y+=(h-sel.h*ns)/2;sel.s=ns;req()}
 $('#sSm').onclick=()=>selScale(1/1.15);$('#sBig').onclick=()=>selScale(1.15);
 
 /* ---------- storybook notes ---------- */
@@ -903,6 +907,11 @@ $('#lyClear').onclick=async()=>{const f=frame(),c=f.cv[lid];if(!c)return;if(!awa
 /* trace photo */
 function renderTrace(){const t=P.trace;$('#trEye').hidden=$('#trDel').hidden=$('#trOp').hidden=!t;$('#trAdd').textContent=t?'Change photo':'Add photo';if(t){$('#trEye').textContent=t.visible?'Hide':'Show';$('#trOpac').value=Math.round(t.opacity*100)}}
 $('#trAdd').onclick=()=>$('#fTrace').click();
+$('#phIns').onclick=()=>{const i=$('#fIns');i.value='';i.click()};
+document.body.insertAdjacentHTML('beforeend','<input type="file" id="fIns" accept="image/*" hidden>');
+$('#fIns').onchange=async e=>{const file=e.target.files[0];if(!file)return;const L=layer();if(L.locked||!L.visible){toast('"'+L.name+'" is locked or hidden. Pick another layer.');return}
+ try{const im=await fileImg(file);const k=Math.min(W*.7/im.width,H*.7/im.height,1);const c=mk(Math.round(im.width*k),Math.round(im.height*k));c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+  commitSel();const f=frame(),before=getCv(f,lid,true).getContext('2d').getImageData(0,0,W,H);setTool('lasso');mkSel([{lid,cv:c,before}],(W-c.width)/2,(H-c.height)/2,f);toast('Drag the photo into place, resize with − and +, then tap Done')}catch(_){toast('That photo couldn\'t be opened')}};
 $('#fTrace').onchange=async e=>{const file=e.target.files[0];e.target.value='';if(!file)return;try{const im=await fileImg(file);const c=mk();fitDraw(c.getContext('2d'),im);P.trace={cv:c,opacity:.35,visible:true};dirty.add(P.id+'|x|trace');renderTrace();touchMeta();req();toast('Photo added under your drawing. Trace over it!')}catch(_){toast('That photo couldn\'t be opened')}};
 $('#trEye').onclick=()=>{P.trace.visible=!P.trace.visible;renderTrace();touchMeta();req()};
 $('#trOpac').oninput=e=>{P.trace.opacity=+e.target.value/100;touchMeta();req()};
