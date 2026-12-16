@@ -118,6 +118,16 @@ button.undo{color:var(--acc)}
 #lesson .stp{font-size:12px;color:var(--acc);font-weight:600}
 #lesson p{margin:6px 0 10px;font-size:14px;line-height:1.4}
 #lesson .brow button{background:var(--panel)}#lesson .brow button.on{background:var(--acc);color:#fff}
+#notesBox textarea{width:100%;min-height:150px;resize:vertical;border:1px solid var(--line);border-radius:10px;padding:10px;font:15px/1.45 Inter,sans-serif;background:light-dark(#fff,#1d1d22);color:var(--ink)}
+#notesBox textarea:focus{outline:2px solid var(--acc);outline-offset:-1px}
+#notesBox small{display:block;color:var(--muted);font-size:12px;margin-top:4px}
+#editor.book #bPlay,#editor.book #bOnion,#editor.book .fctl label{display:none}
+#strip button .pg{font-size:10px}
+#selBar{position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:5;display:flex;gap:4px;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:4px;box-shadow:0 6px 24px rgba(0,0,0,.15)}
+#selBar button{min-height:36px;min-width:40px;padding:0 12px;border-radius:999px;font-size:14px}#selBar button.on{background:var(--acc);color:#fff}
+#mBook .box{width:min(900px,100%)}#bkImg{width:100%;max-height:58vh;object-fit:contain;border-radius:10px;background:#fff;box-shadow:inset 0 0 0 1px var(--line);display:block;margin-top:8px}
+#bkText{font:20px/1.5 Georgia,serif;white-space:pre-wrap;margin:14px 4px;min-height:1.5em}#bkNum{flex:1;text-align:center;color:var(--muted);align-self:center}
+@media(max-aspect-ratio:1/1){#notesBox textarea{min-height:90px}}
 #toast{position:fixed;left:50%;bottom:110px;transform:translateX(-50%);background:light-dark(#151518,#f2f2f5);color:light-dark(#fff,#151518);padding:9px 16px;border-radius:999px;font-weight:500;font-size:14px;z-index:50;max-width:90vw;text-align:center;pointer-events:none;box-shadow:0 6px 24px rgba(0,0,0,.2)}
 @media(max-aspect-ratio:1/1){
  #editor{grid-template:"top top" auto "tools stage" minmax(0,1fr) "lesson lesson" auto "side side" auto "frames frames" auto / 64px minmax(0,1fr)}
@@ -233,6 +243,7 @@ body.icons #tools button{height:48px}
  <nav id="tools"></nav>
  <main id="stage">
   <div id="paper"><canvas id="view" width="1200" height="900"></canvas><canvas id="guide" width="1200" height="900"></canvas></div>
+  <div id="selBar" hidden><button id="sDone" class="on">Done</button><button id="sCopy" aria-label="Duplicate selection">Copy</button><button id="sFlip" aria-label="Flip selection">Flip</button><button id="sSm" aria-label="Smaller">−</button><button id="sBig" aria-label="Bigger">+</button><button id="sDel" aria-label="Delete selection">Delete</button></div>
 </main>
 <section id="lesson" hidden>
    <div class="lhead"><div><div class="stp" id="lStep"></div><h3 id="lTitle"></h3></div><button id="lMin" aria-label="Collapse steps">–</button></div>
@@ -245,6 +256,13 @@ body.icons #tools button{height:48px}
    <div class="brow navrow"><button id="lBack">Back</button><button id="lNext" class="on">Next</button></div>
   </section>
  <aside id="side">
+  <section id="notesBox" hidden>
+   <h3 id="nTitle">Page 1 notes</h3>
+   <div class="tabs" id="nTabs"><button data-n="page" class="on">This page</button><button data-n="story">Whole story</button></div>
+   <textarea id="nText" aria-label="Notes"></textarea>
+   <small>Saved as you type.</small>
+   <div class="brow" style="margin-top:6px"><button id="nRead">Read the book</button></div>
+  </section>
 
   <section>
    <h3>Colors</h3>
@@ -367,6 +385,15 @@ body.icons #tools button{height:48px}
  </div>
 </div>
 
+<div class="modal" id="mBook" hidden>
+ <div class="box">
+  <h2 id="bkTitle"></h2>
+  <img id="bkImg" alt="Page picture">
+  <p id="bkText"></p>
+  <div class="brow"><button id="bkPrev">Back</button><span id="bkNum"></span><button id="bkNext" class="on">Next</button></div>
+  <div class="brow"><button id="bkCopy">Copy story text</button><button id="bkClose">Close</button></div>
+ </div>
+</div>
 <div id="toast" hidden></div>
 <div id="tip" hidden></div>
 
@@ -411,20 +438,20 @@ async function saveNow(){
    if(c)await dbPut('images',await toBuf(c),k);else await dbDel('images',k)}
   for(const k of gone)await dbDel('images',k);
   const th=mk(240,180);const tc=th.getContext('2d');tc.fillStyle='#fff';tc.fillRect(0,0,240,180);tc.drawImage(flat(P.frames[0]),0,0,240,180);
-  await dbPut('projects',{id:P.id,name:P.name,kind:P.kind,fps:P.fps,layers:P.layers,frames:P.frames.map(f=>f.id),trace:P.trace?{opacity:P.trace.opacity,visible:P.trace.visible,has:!!P.trace.cv}:null,lesson:P.lesson,updated:Date.now(),created:P.created,thumb:th.toDataURL('image/jpeg',.7)});
+  await dbPut('projects',{id:P.id,name:P.name,kind:P.kind,fps:P.fps,layers:P.layers,frames:P.frames.map(f=>f.id),trace:P.trace?{opacity:P.trace.opacity,visible:P.trace.visible,has:!!P.trace.cv}:null,lesson:P.lesson,notes:P.notes||{},story:P.story||'',updated:Date.now(),created:P.created,thumb:th.toDataURL('image/jpeg',.7)});
   metaDirty=false;$('#saveState').textContent='Saved';
  }catch(e){$('#saveState').textContent='Not saved';console.error(e)}
 }
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&P&&(dirty.size||metaDirty||dead.size))saveNow()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&P)commitSel();if(document.hidden&&P&&(dirty.size||metaDirty||dead.size))saveNow()});
 
 function newProject(kind,name){
  const l1={id:uid(),name:'Color',visible:true,locked:false},l2={id:uid(),name:'Lines',visible:true,locked:false};
- const p={id:uid(),name,kind,fps:8,layers:[l1,l2],frames:[{id:uid(),cv:{}}],trace:null,lesson:null,created:Date.now()};
+ const p={id:uid(),name,kind,fps:8,layers:[l1,l2],frames:[{id:uid(),cv:{}}],trace:null,lesson:null,notes:{},story:'',created:Date.now()};
  return p;
 }
 async function loadProject(id){
  const m=await dbGet('projects',id);if(!m)return null;
- const p={id:m.id,name:m.name,kind:m.kind,fps:m.fps||8,layers:m.layers,frames:[],trace:null,lesson:m.lesson||null,created:m.created};
+ const p={id:m.id,name:m.name,kind:m.kind,fps:m.fps||8,layers:m.layers,frames:[],trace:null,lesson:m.lesson||null,notes:m.notes||{},story:m.story||'',created:m.created};
  const keys=await tx('images','readonly',s=>s.getAllKeys(IDBKeyRange.bound(id+'|',id+'|￿')));const have=new Set(keys||[]);
  for(const fid of m.frames){const f={id:fid,cv:{}};for(const l of m.layers){const k=id+'|'+fid+'|'+l.id;if(have.has(k))f.cv[l.id]=await bufToCanvas(await dbGet('images',k))}p.frames.push(f)}
  if(m.trace&&m.trace.has&&have.has(id+'|trace'))p.trace={cv:await bufToCanvas(await dbGet('images',id+'|trace')),opacity:m.trace.opacity,visible:m.trace.visible};
@@ -435,14 +462,14 @@ async function deleteProject(id){const keys=await tx('images','readonly',s=>s.ge
 
 /* ---------- home ---------- */
 async function showHome(){$('#tip').hidden=true;
- if(P){stopPlay();await saveNow();P=null}
+ if(P){commitSel();stopPlay();await saveNow();P=null}
  $('#editor').hidden=true;$('#home').hidden=false;
  const g=$('#gallery');
  if(!idb){g.innerHTML='<div class="empty">Saving isn\'t available in this browser, so drawings last until you leave them.</div>';return}
  let list=[];try{list=await dbAll()}catch(e){}
  list.sort((a,b)=>b.updated-a.updated);
  if(!list.length){g.innerHTML='<div class="empty">No drawings yet. Start one above and it will show up here.</div>';return}
- g.innerHTML=list.map(p=>`<div class="card"><button class="open" data-id="${esc(p.id)}" aria-label="Open ${esc(p.name)}"><img alt="" src="${esc(p.thumb||'')}"></button><div class="meta"><div><b>${esc(p.name)}</b><small>${esc(new Date(p.updated).toLocaleDateString(undefined,{month:'short',day:'numeric'}))} · ${p.frames.length} frame${p.frames.length>1?'s':''}</small></div><button data-del="${esc(p.id)}" aria-label="Delete ${esc(p.name)}">✕</button></div></div>`).join('');
+ g.innerHTML=list.map(p=>`<div class="card"><button class="open" data-id="${esc(p.id)}" aria-label="Open ${esc(p.name)}"><img alt="" src="${esc(p.thumb||'')}"></button><div class="meta"><div><b>${esc(p.name)}</b><small>${esc(new Date(p.updated).toLocaleDateString(undefined,{month:'short',day:'numeric'}))} · ${p.frames.length} ${p.kind==='book'?'page':'frame'}${p.frames.length>1?'s':''}</small></div><button data-del="${esc(p.id)}" aria-label="Delete ${esc(p.name)}">✕</button></div></div>`).join('');
 }
 $('#gallery').addEventListener('click',async e=>{
  const o=e.target.closest('[data-id]'),d=e.target.closest('[data-del]');
@@ -478,11 +505,12 @@ const TOOLS=[
  ['soft','Airbrush','<circle cx="12" cy="12" r="7.5" stroke-dasharray="1.2 2.6"/><circle cx="12" cy="12" r="3"/>'],
  ['fill','Fill','<path d="M5 12l7-7 7 7-7 7z"/><path d="M19 15c0 2 1 3 1 4a1 1 0 01-2 0c0-1 1-2 1-4z"/>'],
  ['eraser','Eraser','<path d="M8 20l-4-4 10-10 6 6-8 8z"/><path d="M8 20h12"/>'],
+ ['lasso','Lasso','<path d="M12 4c5 0 8 2.5 8 5.5S16.5 15 12 15s-8-2.5-8-5.5S7 4 12 4z" stroke-dasharray="2.5 2.5"/><path d="M7 14c-1 2 0 4 2 4s2 2 0 3"/>'],
  ['pick','Pick','<path d="M14 4l6 6-3 3-6-6z"/><path d="M12 9l-7 7v3h3l7-7"/>'],
 ];
 $('#tools').innerHTML=TOOLS.map(t=>`<button data-tool="${t[0]}" aria-label="${t[1]}" data-tip="${t[1]}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${t[2]}</svg><span class="lbl">${t[1]}</span></button>`).join('')+'<button id="tUndo" class="undo" aria-label="Undo" data-tip="Undo"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M9 4L4 9l5 5\"/><path d=\"M4 9h10a6 6 0 010 12h-4\"/></svg><span class="lbl">Undo</span></button><div class="sz">Size<div id="dot"><span></span></div><div class="rot"><input type="range" id="size" min="1" max="80" value="8" aria-label="Brush size"></div></div>';
 $('#tools').addEventListener('click',e=>{const b=e.target.closest('[data-tool]');if(b)setTool(b.dataset.tool)});
-function setTool(t){if(t==='pick'&&tool!=='pick')prevTool=tool;tool=t;document.querySelectorAll('[data-tool]').forEach(b=>b.classList.toggle('on',b.dataset.tool===t))}
+function setTool(t){if(t!==tool)commitSel();if(t==='pick'&&tool!=='pick')prevTool=tool;tool=t;document.querySelectorAll('[data-tool]').forEach(b=>b.classList.toggle('on',b.dataset.tool===t))}
 $('#size').oninput=e=>{size=+e.target.value;showDot()};
 function showDot(){const s=$('#dot span');const d=Math.max(3,Math.min(44,size*.55));s.style.width=s.style.height=d+'px';s.style.background=color}
 
@@ -525,7 +553,8 @@ function openEditor(p){
  P=p;fi=0;lid=p.layers[p.layers.length-1].id;undos.length=redos.length=0;dirty.clear();dead.clear();
  if(p.kind==='color'){lid=p.layers[0].id;setTool('fill')}else setTool('pen');
  $('#home').hidden=true;$('#editor').hidden=false;$('#pname').textContent=p.name;$('#fps').value=p.fps;$('#saveState').textContent=idb?'Saved':'Not saving';
- onionOK=false;fit();renderLayers();renderFrames();renderTrace();updUndo();showLesson();req();
+ sel=null;lasso=null;$('#selBar').hidden=true;const bk=p.kind==='book';$('#editor').classList.toggle('book',bk);if(bk){onion=false;$('#bOnion').classList.remove('on')}
+ onionOK=false;fit();renderLayers();renderFrames();renderTrace();updUndo();showLesson();showNotes();req();
 }
 $('#bHome').onclick=()=>showHome();
 $('#pname').onclick=async()=>{const n=await ask('Name your drawing','','Save',P.name);if(n&&n.trim()){P.name=n.trim().slice(0,40);$('#pname').textContent=P.name;touchMeta()}};
@@ -545,7 +574,7 @@ function render(){if(!P)return;vctx.fillStyle='#fff';vctx.fillRect(0,0,W,H);
  if(P.trace&&P.trace.visible&&!playing){vctx.globalAlpha=P.trace.opacity;vctx.drawImage(P.trace.cv,0,0);vctx.globalAlpha=1}
  if(onion&&!playing&&P.frames.length>1){if(!onionOK)buildOnion();vctx.drawImage(onionCv,0,0)}
  drawFrame(vctx,frame(),stroke&&stroke.drawn?stroke:null);
- drawGuides()}
+ drawSel();drawGuides()}
 
 /* pointer input */
 function pt(e){const r=view.getBoundingClientRect();return{x:(e.clientX-r.left)*W/r.width,y:(e.clientY-r.top)*H/r.height,p:e.pointerType==='pen'?(e.pressure||.5):.5,alt:altOf(e)}}
@@ -565,6 +594,7 @@ view.addEventListener('pointerdown',e=>{
  if(!L.visible){toast('This layer is hidden. Tap the eye to show it.');return}
  if(L.locked){toast('"'+L.name+'" is locked. Pick another layer to draw on.');return}
  if(tool==='fill')return doFill(p);
+ if(tool==='lasso')return lassoDown(p,e);
  stroke={id:e.pointerId,touch:e.pointerType==='touch',pen:e.pointerType==='pen',lid:L.id,f:frame(),erase:tool==='eraser',kind:tool,col:color,
   alpha:(tool==='marker'?.5:tool==='crayon'?.92:1)*alpha,pts:[p],bb:[p.x,p.y,p.x,p.y],drawn:false};
  if(stroke.pen&&p.alt<.75&&(tool==='pen'||tool==='crayon')){stroke.kind='shade';stroke.alpha*=.55}
@@ -572,6 +602,7 @@ view.addEventListener('pointerdown',e=>{
 });
 view.addEventListener('pointermove',e=>{
  if(e.pointerType==='touch'&&touches.has(e.pointerId)){const t=touches.get(e.pointerId);if(twoTap&&Math.hypot(e.clientX-t.x,e.clientY-t.y)>14)twoTap.moved=true}
+ if(lasso&&e.pointerId===lasso.id){e.preventDefault();lassoMove(pt(e));return}
  if(!stroke||e.pointerId!==stroke.id)return;e.preventDefault();
  const evs=e.getCoalescedEvents?e.getCoalescedEvents():[e];
  for(const ev of (evs.length?evs:[e])){const p=pt(ev);const l=stroke.pts[stroke.pts.length-1];if(Math.hypot(p.x-l.x,p.y-l.y)<.8)continue;p.p=l.p*.55+p.p*.45;p.alt=l.alt*.6+p.alt*.4;stroke.pts.push(p);addSeg()}
@@ -579,6 +610,7 @@ view.addEventListener('pointermove',e=>{
 });
 function endPtr(e){
  if(e.pointerType==='touch'){touches.delete(e.pointerId);if(twoTap&&touches.size===0){if(!twoTap.moved&&performance.now()-twoTap.t<400)undo();twoTap=null}}
+ if(lasso&&e.pointerId===lasso.id){lassoUp();return}
  if(stroke&&e.pointerId===stroke.id){if(e.type==='pointercancel'&&stroke.touch){stroke=null;req();return}finishStroke()}
 }
 view.addEventListener('pointerup',endPtr);view.addEventListener('pointercancel',endPtr);
@@ -609,6 +641,58 @@ function finishStroke(){const s=stroke;const n=s.pts.length;
  const c=getCv(s.f,s.lid,true),ctx=c.getContext('2d');const before=ctx.getImageData(x,y,x2-x,y2-y);applyStroke(ctx,s);const after=ctx.getImageData(x,y,x2-x,y2-y);
  pushUndo({f:s.f.id,l:s.lid,x,y,before,after});changed(s.f,s.lid)}
 function changed(f,l){markDirty(f,l);thumb(f);if(f!==frame())onionOK=false;req()}
+
+/* ---------- lasso ---------- */
+let lasso=null,sel=null;
+function lassoDown(p,e){
+ if(sel&&p.x>=sel.x&&p.y>=sel.y&&p.x<=sel.x+sel.cv.width*sel.s&&p.y<=sel.y+sel.cv.height*sel.s){lasso={id:e.pointerId,drag:true,ox:p.x-sel.x,oy:p.y-sel.y};return}
+ commitSel();lasso={id:e.pointerId,pts:[p]};req()}
+function lassoMove(p){if(lasso.drag){sel.x=p.x-lasso.ox;sel.y=p.y-lasso.oy;req();return}const l=lasso.pts[lasso.pts.length-1];if(Math.hypot(p.x-l.x,p.y-l.y)>2)lasso.pts.push(p);req()}
+function lassoUp(){const L=lasso;lasso=null;if(L.drag){req();return}
+ const pts=L.pts;if(pts.length<4){req();return}
+ let x1=W,y1=H,x2=0,y2=0;for(const q of pts){x1=Math.min(x1,q.x);y1=Math.min(y1,q.y);x2=Math.max(x2,q.x);y2=Math.max(y2,q.y)}
+ x1=Math.max(0,Math.floor(x1));y1=Math.max(0,Math.floor(y1));x2=Math.min(W,Math.ceil(x2));y2=Math.min(H,Math.ceil(y2));
+ if(x2-x1<4||y2-y1<4){req();return}
+ const f=frame(),c=f.cv[lid];if(!c){toast('Nothing on this layer there. Pick the layer you drew on.');req();return}
+ const path=new Path2D();path.moveTo(pts[0].x,pts[0].y);for(const q of pts)path.lineTo(q.x,q.y);path.closePath();
+ const ctx=c.getContext('2d'),before=ctx.getImageData(0,0,W,H);
+ const fc=mk(x2-x1,y2-y1),fx=fc.getContext('2d');fx.save();fx.translate(-x1,-y1);fx.clip(path);fx.drawImage(c,0,0);fx.restore();
+ const d=fx.getImageData(0,0,fc.width,fc.height).data;let any=false;for(let i=3;i<d.length;i+=16)if(d[i]){any=true;break}
+ if(!any){toast('Nothing on "'+layer().name+'" inside that loop. Pick the layer you drew on.');req();return}
+ ctx.save();ctx.globalCompositeOperation='destination-out';ctx.fill(path);ctx.restore();
+ sel={cv:fc,x:x1,y:y1,s:1,f,lid,before,path};$('#selBar').hidden=false;req()}
+function drawSel(){
+ if(lasso&&lasso.pts){const q=lasso.pts;vctx.save();vctx.lineWidth=2;vctx.setLineDash([8,6]);vctx.strokeStyle='#3d6bff';vctx.beginPath();vctx.moveTo(q[0].x,q[0].y);for(const r of q)vctx.lineTo(r.x,r.y);vctx.stroke();vctx.restore()}
+ if(sel&&sel.f===frame()){const w=sel.cv.width*sel.s,h=sel.cv.height*sel.s;vctx.drawImage(sel.cv,sel.x,sel.y,w,h);vctx.save();vctx.lineWidth=2;vctx.setLineDash([8,6]);vctx.strokeStyle='#3d6bff';vctx.strokeRect(sel.x,sel.y,w,h);vctx.restore()}}
+function commitSel(){if(!sel)return;const S=sel;sel=null;$('#selBar').hidden=true;
+ const c=getCv(S.f,S.lid,true),ctx=c.getContext('2d');ctx.drawImage(S.cv,S.x,S.y,S.cv.width*S.s,S.cv.height*S.s);
+ pushUndo({f:S.f.id,l:S.lid,x:0,y:0,before:S.before,after:ctx.getImageData(0,0,W,H)});changed(S.f,S.lid)}
+$('#sDone').onclick=()=>commitSel();
+$('#sDel').onclick=()=>{if(!sel)return;const S=sel;sel=null;$('#selBar').hidden=true;const ctx=getCv(S.f,S.lid,true).getContext('2d');pushUndo({f:S.f.id,l:S.lid,x:0,y:0,before:S.before,after:ctx.getImageData(0,0,W,H)});changed(S.f,S.lid)};
+$('#sCopy').onclick=()=>{if(!sel)return;const S=sel;const ctx=getCv(S.f,S.lid,true).getContext('2d');ctx.drawImage(S.cv,S.x,S.y,S.cv.width*S.s,S.cv.height*S.s);
+ const nc=mk(S.cv.width,S.cv.height);nc.getContext('2d').drawImage(S.cv,0,0);sel={...S,cv:nc,x:S.x+30,y:S.y+30};req();toast('Copy made. Drag it where you want it.')};
+$('#sFlip').onclick=()=>{if(!sel)return;const nc=mk(sel.cv.width,sel.cv.height),x=nc.getContext('2d');x.translate(nc.width,0);x.scale(-1,1);x.drawImage(sel.cv,0,0);sel.cv=nc;req()};
+function selScale(k){if(!sel)return;const w=sel.cv.width*sel.s,h=sel.cv.height*sel.s;const ns=Math.max(.1,Math.min(6,sel.s*k));sel.x+=(w-sel.cv.width*ns)/2;sel.y+=(h-sel.cv.height*ns)/2;sel.s=ns;req()}
+$('#sSm').onclick=()=>selScale(1/1.15);$('#sBig').onclick=()=>selScale(1.15);
+
+/* ---------- storybook notes ---------- */
+const isBook=()=>P&&P.kind==='book';let nMode='page';
+function showNotes(){const box=$('#notesBox');if(!box)return;const on=isBook();box.hidden=!on;if(!on)return;P.notes=P.notes||{};
+ document.querySelectorAll('#nTabs button').forEach(b=>b.classList.toggle('on',b.dataset.n===nMode));
+ const t=$('#nText');if(nMode==='page'){$('#nTitle').textContent='Page '+(fi+1)+' notes';t.value=P.notes[frame().id]||'';t.placeholder='What happens on this page? Write the words for the page, or just your thoughts.'}
+ else{$('#nTitle').textContent='Story notes';t.value=P.story||'';t.placeholder='Your big idea, characters, the beginning, middle and end…'}}
+$('#nTabs').addEventListener('click',e=>{const b=e.target.closest('[data-n]');if(b){nMode=b.dataset.n;showNotes()}});
+$('#nText').addEventListener('input',e=>{if(!P)return;if(nMode==='page')P.notes[frame().id]=e.target.value;else P.story=e.target.value;touchMeta()});
+let bkI=0;
+function bkShow(){const f=P.frames[bkI];const c=mk(),x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,W,H);x.drawImage(flat(f),0,0);
+ $('#bkImg').src=c.toDataURL('image/jpeg',.85);$('#bkText').textContent=(P.notes[f.id]||'').trim()||'(No words on this page yet)';
+ $('#bkNum').textContent='Page '+(bkI+1)+' of '+P.frames.length;$('#bkPrev').disabled=bkI===0;$('#bkNext').textContent=bkI===P.frames.length-1?'The end':'Next'}
+$('#nRead').onclick=()=>{commitSel();bkI=fi;$('#bkTitle').textContent=P.name;bkShow();$('#mBook').hidden=false};
+$('#bkPrev').onclick=()=>{if(bkI>0){bkI--;bkShow()}};
+$('#bkNext').onclick=()=>{if(bkI<P.frames.length-1){bkI++;bkShow()}else $('#mBook').hidden=true};
+$('#bkClose').onclick=()=>{$('#mBook').hidden=true;goFrame(bkI)};
+$('#bkCopy').onclick=async()=>{let t=P.name+'\n\n';if((P.story||'').trim())t+='Story notes\n'+P.story.trim()+'\n\n';P.frames.forEach((f,i)=>{t+='Page '+(i+1)+'\n'+((P.notes[f.id]||'').trim()||'-')+'\n\n'});
+ try{await navigator.clipboard.writeText(t);toast('Story copied. Paste it into Notes, a text or an email.')}catch(_){try{await navigator.share({title:P.name,text:t})}catch(__){toast('Copy isn\'t allowed here')}}};
 
 /* fill */
 function hexRGB(h){const n=parseInt(h.slice(1),16);return[n>>16&255,n>>8&255,n&255]}
@@ -641,8 +725,8 @@ function apply(u,which){if(u.fn){u[which]();return}
  const f=P.frames.find(x=>x.id===u.f);if(!f||!P.layers.some(l=>l.id===u.l))return;
  getCv(f,u.l,true).getContext('2d').putImageData(which==='undo'?u.before:u.after,u.x,u.y);
  const i=P.frames.indexOf(f);if(i!==fi){fi=i;renderFrames();onionOK=false}changed(f,u.l)}
-function undo(){const u=undos.pop();if(!u){toast('Nothing to undo');return}apply(u,'undo');redos.push(u);updUndo()}
-function redo(){const u=redos.pop();if(!u)return;apply(u,'redo');undos.push(u);updUndo()}
+function undo(){if(sel){commitSel()}const u=undos.pop();if(!u){toast('Nothing to undo');return}apply(u,'undo');redos.push(u);updUndo()}
+function redo(){commitSel();const u=redos.pop();if(!u)return;apply(u,'redo');undos.push(u);updUndo()}
 function updUndo(){$('#bUndo').disabled=$('#tUndo').disabled=!undos.length;$('#bRedo').disabled=!redos.length}
 $('#bUndo').onclick=undo;$('#tUndo').onclick=undo;$('#bRedo').onclick=redo;
 document.addEventListener('keydown',e=>{if(!P||$('#editor').hidden)return;if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='z'){e.preventDefault();e.shiftKey?redo():undo()}});
@@ -650,7 +734,7 @@ document.addEventListener('keydown',e=>{if(!P||$('#editor').hidden)return;if((e.
 /* layers */
 function renderLayers(){
  $('#layers').innerHTML=[...P.layers].reverse().map(L=>`<div class="lrow${L.id===lid?' on':''}" data-l="${L.id}"><button data-eye="${L.id}" aria-label="${L.visible?'Hide':'Show'} ${esc(L.name)}">${L.visible?'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>':'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 3l18 18M10 6c7-1 12 6 12 6s-1 2-3 4M6 8c-3 2-4 4-4 4s4 7 10 7c1 0 3 0 4-1"/></svg>'}</button><button class="nm" data-sel="${L.id}">${esc(L.name)}</button>${L.locked?'<span class="lk">locked</span>':''}<button data-lock="${L.id}" aria-label="${L.locked?'Unlock':'Lock'} ${esc(L.name)}">${L.locked?'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg>':'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" opacity=".45"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 017.5-2"/></svg>'}</button></div>`).join('')}
-$('#layers').addEventListener('click',async e=>{const t=e.target.closest('button');if(!t)return;
+$('#layers').addEventListener('click',async e=>{const t=e.target.closest('button');if(!t)return;commitSel();
  if(t.dataset.eye){const L=P.layers.find(l=>l.id===t.dataset.eye);L.visible=!L.visible;onionOK=false}
  else if(t.dataset.lock){const L=P.layers.find(l=>l.id===t.dataset.lock);L.locked=!L.locked}
  else if(t.dataset.sel){if(t.dataset.sel===lid){const L=layer();const n=await ask('Rename layer','','Save',L.name);if(n&&n.trim())L.name=n.trim().slice(0,24)}lid=t.dataset.sel}
@@ -674,21 +758,21 @@ function fileImg(file){const u=URL.createObjectURL(file);return loadImg(u).final
 function fitDraw(ctx,im,fill){const s=Math.min(W/im.width,H/im.height);const w=im.width*s,h=im.height*s;if(fill){ctx.fillStyle=fill;ctx.fillRect(0,0,W,H)}ctx.drawImage(im,(W-w)/2,(H-h)/2,w,h)}
 
 /* frames */
-function renderFrames(){$('#strip').innerHTML=P.frames.map((f,i)=>`<button data-f="${i}" class="${i===fi?'on':''}" aria-label="Frame ${i+1}"><canvas width="160" height="120"></canvas>${i+1}</button>`).join('');P.frames.forEach(f=>thumb(f));
+function renderFrames(){$('#strip').innerHTML=P.frames.map((f,i)=>`<button data-f="${i}" class="${i===fi?'on':''}" aria-label="${isBook()?'Page':'Frame'} ${i+1}"><canvas width="160" height="120"></canvas>${isBook()?'Page ':''}${i+1}</button>`).join('');P.frames.forEach(f=>thumb(f));showNotes();
  const cur=$('#strip .on');if(cur)cur.scrollIntoView({block:'nearest',inline:'nearest'})}
 function thumb(f){const i=P.frames.indexOf(f);const b=$('#strip [data-f="'+i+'"] canvas');if(!b)return;const c=b.getContext('2d');c.fillStyle='#fff';c.fillRect(0,0,160,120);for(const L of P.layers)if(L.visible&&f.cv[L.id])c.drawImage(f.cv[L.id],0,0,160,120)}
-function goFrame(i){fi=Math.max(0,Math.min(P.frames.length-1,i));onionOK=false;document.querySelectorAll('#strip button').forEach(b=>b.classList.toggle('on',+b.dataset.f===fi));const cur=$('#strip .on');if(cur)cur.scrollIntoView({block:'nearest',inline:'nearest'});req()}
+function goFrame(i){commitSel();fi=Math.max(0,Math.min(P.frames.length-1,i));onionOK=false;document.querySelectorAll('#strip button').forEach(b=>b.classList.toggle('on',+b.dataset.f===fi));const cur=$('#strip .on');if(cur)cur.scrollIntoView({block:'nearest',inline:'nearest'});showNotes();req()}
 $('#strip').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(b){stopPlay();goFrame(+b.dataset.f)}});
 function insertFrame(f,at){P.frames.splice(at,0,f);for(const l in f.cv)markDirty(f,l);fi=at;onionOK=false;renderFrames();touchMeta();req()}
 function frameUndo(f,at){pushUndo({fn:1,undo:()=>{const i=P.frames.indexOf(f);if(i<0)return;P.frames.splice(i,1);for(const l in f.cv)dead.add(key(f,l));fi=Math.min(fi,P.frames.length-1);onionOK=false;renderFrames();touchMeta();req()},redo:()=>{for(const l in f.cv)dead.delete(key(f,l));insertFrame(f,at)}})}
 $('#fAdd').onclick=()=>{stopPlay();const f={id:uid(),cv:{}};insertFrame(f,fi+1);frameUndo(f,fi)};
-$('#fDup').onclick=()=>{stopPlay();const s=frame(),f={id:uid(),cv:{}};for(const l in s.cv){const c=mk();c.getContext('2d').drawImage(s.cv[l],0,0);f.cv[l]=c}insertFrame(f,fi+1);frameUndo(f,fi);toast('Frame copied')};
-$('#fDel').onclick=()=>{stopPlay();if(P.frames.length<2){toast('This is the only frame');return}const f=frame(),at=fi;P.frames.splice(at,1);for(const l in f.cv)dead.add(key(f,l));fi=Math.min(at,P.frames.length-1);onionOK=false;renderFrames();touchMeta();req();
+$('#fDup').onclick=()=>{stopPlay();const s=frame(),f={id:uid(),cv:{}};for(const l in s.cv){const c=mk();c.getContext('2d').drawImage(s.cv[l],0,0);f.cv[l]=c}insertFrame(f,fi+1);frameUndo(f,fi);toast(isBook()?'Page copied':'Frame copied')};
+$('#fDel').onclick=()=>{stopPlay();if(P.frames.length<2){toast(isBook()?'This is the only page':'This is the only frame');return}const f=frame(),at=fi;P.frames.splice(at,1);for(const l in f.cv)dead.add(key(f,l));fi=Math.min(at,P.frames.length-1);onionOK=false;renderFrames();touchMeta();req();
  pushUndo({fn:1,undo:()=>{for(const l in f.cv)dead.delete(key(f,l));insertFrame(f,at)},redo:()=>{const i=P.frames.indexOf(f);if(i<0)return;P.frames.splice(i,1);for(const l in f.cv)dead.add(key(f,l));fi=Math.min(i,P.frames.length-1);onionOK=false;renderFrames();touchMeta();req()}})};
 $('#bOnion').onclick=e=>{onion=!onion;e.currentTarget.classList.toggle('on',onion);req()};
 $('#fps').oninput=e=>{P.fps=+e.target.value;touchMeta();if(playing){stopPlay();play()}};
 const PLAY='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4l13 8-13 8z"/></svg>',STOP='<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>';
-function play(){if(P.frames.length<2){toast('Add a second frame to make it move');return}playing=true;playI=fi;$('#bPlay').innerHTML=STOP;$('#bPlay').setAttribute('aria-label','Stop');gctx.clearRect(0,0,W,H);
+function play(){commitSel();if(P.frames.length<2){toast('Add a second frame to make it move');return}playing=true;playI=fi;$('#bPlay').innerHTML=STOP;$('#bPlay').setAttribute('aria-label','Stop');gctx.clearRect(0,0,W,H);
  playT=setInterval(()=>{playI=(playI+1)%P.frames.length;vctx.fillStyle='#fff';vctx.fillRect(0,0,W,H);drawFrame(vctx,P.frames[playI])},1000/P.fps)}
 function stopPlay(){if(!playing)return;clearInterval(playT);playing=false;$('#bPlay').innerHTML=PLAY;$('#bPlay').setAttribute('aria-label','Play');req()}
 $('#bPlay').onclick=()=>playing?stopPlay():play();
@@ -947,14 +1031,15 @@ COURSES.push(
   {t:'Ink',say:'Ink the final lines on the Ink layer. Use thicker lines on the outside silhouette and thinner ones inside, which makes the figure pop.',use:{tool:'pen',size:5,layer:'Ink',color:'#151518'}},
   {t:'Color scheme',say:'Choose 2 main colors and 1 accent. Complementary pairs (opposite on the color wheel) feel bold. Use the Wheel tab to find them. Fill on the Color layer.',use:{tool:'fill',layer:'Color'},cols:['#3d6bff','#ffcc00','#ff3b30','#13a86b','#8c52ff','#ff7a1a']},
   {t:'Silhouette test',say:'Duplicate the frame with Copy, then fill the whole hero solid black on the new frame. Can you still tell who it is? If not, push the cape, the hair or the emblem shape further. Delete the test frame when you\'re done.'}]},
- {id:'critter',track:'Characters',name:'Storybook Animal Character',blurb:'Design a warm, original picture-book animal with a story in its details.',skills:['Cute proportions','Soft storybook shapes','Props and color that tell a story'],mins:40,ref:refCritter,layers:['Sketch','Ink','Color','Texture'],steps:[
+ {id:'critter',book:true,track:'Characters',name:'Storybook Animal Character',blurb:'Design a warm, original picture-book animal with a story in its details.',skills:['Cute proportions','Soft storybook shapes','Props and color that tell a story'],mins:40,ref:refCritter,layers:['Sketch','Ink','Color','Texture'],steps:[
   {t:'Pick an animal and a story',say:'Choose an animal and give it one story detail: a hedgehog who knits, an owl who\'s afraid of the dark, a turtle mail carrier. The detail will become a prop.'},
   {t:'Cute proportions',say:'Draw a big head and a small body, roughly the same size as each other. Set the eyes low and wide on the face, which reads as young and sweet. Keep the limbs short and simple.',use:{tool:'pen',size:3,opac:100,layer:'Sketch',color:'#9aa0b0'}},
   {t:'Soft shapes',say:'Picture books avoid sharp corners. Round off everything, even spikes and ears. Make the outline a little wobbly, like a hand-drawn line.',use:{tool:'pen',size:3,layer:'Sketch'}},
   {t:'The prop',say:'Add the prop that tells the story: a scarf, a satchel, a tiny lantern. Make it a different color family from the animal so it stands out.',use:{tool:'pen',size:3,layer:'Sketch'}},
   {t:'Ink softly',say:'Ink in a warm dark brown instead of black. It\'s gentler and feels like print.',use:{tool:'pen',size:4,layer:'Ink',color:'#4a2511'}},
   {t:'Watercolor-style color',say:'Use the Airbrush at low See-through on the Color layer. Lay a light wash first, then build up the shadows on one side. Leave small white gaps near the edges, which looks like watercolor.',use:{tool:'soft',size:40,opac:40,layer:'Color',color:'#c68642'},cols:['#c68642','#f6d0b1','#8d5524','#c0392b','#13a86b']},
-  {t:'Texture',say:'On the Texture layer, tilt the Pencil and shade lightly with the Crayon (or just use the Crayon) to add grain in the shadows. Picture-book art loves a little paper texture.',use:{tool:'crayon',size:10,opac:35,layer:'Texture',color:'#4a2511'}}]},
+  {t:'Texture',say:'On the Texture layer, tilt the Pencil and shade lightly with the Crayon (or just use the Crayon) to add grain in the shadows. Picture-book art loves a little paper texture.',use:{tool:'crayon',size:10,opac:35,layer:'Texture',color:'#4a2511'}},
+  {t:'Put your character in a story',say:'This course works like a storybook: the tiles along the bottom are pages, and each page has its own notepad on the side.\nTap Add story pages. On each new page, sketch one moment from your character\'s story and write what happens in that page\'s notepad. Use Whole story for the big idea.\nWhen you\'re done, tap Read the book to flip through it.',act:{label:'Add story pages',do:'frames',n:5}}]},
  {id:'expr',track:'Characters',name:'Expression Sheet',blurb:'Make one face show six emotions, the way animation studios do.',skills:['How eyebrows drive emotion','Eye and mouth shapes','Staying on model'],mins:30,ref:refExpr,layers:['Sketch','Ink'],steps:[
   {t:'Set up the sheet',say:'Draw 6 identical head circles in two rows of three, with an eye line and a center line on each. Use one face design for all six. That\'s called staying on model.',use:{tool:'pen',size:3,opac:100,layer:'Sketch',color:'#9aa0b0'}},
   {t:'Happy',say:'Brows relaxed and raised slightly, eyes normal or squinting from cheeks pushing up, and a wide upturned mouth.',use:{tool:'pen',size:4,layer:'Ink',color:'#151518'}},
@@ -999,7 +1084,7 @@ view.addEventListener('pointerdown',()=>{hover=null},true);
 function layerByName(n){return P.layers.find(l=>l.name===n)}
 function applyUse(u){if(!u)return;if(u.tool)setTool(u.tool);if(u.size){size=u.size;$('#size').value=size}if(u.opac){alpha=u.opac/100;$('#opac').value=u.opac}if(u.color)setColor(u.color,true);if(u.layer){const L=layerByName(u.layer);if(L){lid=L.id;renderLayers()}}showDot()}
 function courseAct(a){if(!a)return;
- if(a.do==='frames20'||a.do==='frames'){const n=a.n||20;while(P.frames.length<n)P.frames.push({id:uid(),cv:{}});renderFrames();touchMeta();toast(n+' frames ready');onion=true;$('#bOnion').classList.add('on')}
+ if(a.do==='frames20'||a.do==='frames'){const n=a.n||20;while(P.frames.length<n)P.frames.push({id:uid(),cv:{}});renderFrames();touchMeta();toast(n+(isBook()?' pages ready':' frames ready'));onion=true;$('#bOnion').classList.add('on')}
  if(a.do==='guides'){let L=layerByName('Guidelines');if(!L){L={id:uid(),name:'Guidelines',visible:true,locked:true};P.layers.unshift(L);renderLayers()}const c=getCv(frame(),L.id,true),x=c.getContext('2d');x.clearRect(0,0,W,H);guideRows(x,30,W-30,40,'#7f95d8');changed(frame(),L.id);toast('Guidelines added')}}
 async function showLesson(){const box=$('#lesson');const C=getCourse(P.lesson);if(!C){box.hidden=true;return}
  const k=P.lesson.step,st=C.steps[k];box.hidden=false;
@@ -1028,7 +1113,7 @@ $('#lessonList').addEventListener('click',async e=>{const b=e.target.closest('[d
  $('#ciSkills').innerHTML=C.skills.map(s=>`<li>${esc(s)}</li>`).join('');$('#lessonList').hidden=true;$('#lsHead').hidden=true;$('#courseIntro').hidden=false});
 $('#ciBack').onclick=()=>{$('#courseIntro').hidden=true;$('#lsHead').hidden=false;$('#lessonList').hidden=false};
 $('#ciStart').onclick=async()=>{const C=introC;if(!C)return;$('#mLessons').hidden=true;if(P){stopPlay();await saveNow()}
- const p=newProject('draw',C.name);p.layers=C.layers.map(n=>({id:uid(),name:n,visible:true,locked:!!(C.locked&&C.locked.includes(n))}));p.lesson={id:C.id,step:0};
+ const p=newProject(C.book?'book':'draw',C.name);if(C.pages)for(let i=1;i<C.pages;i++)p.frames.push({id:uid(),cv:{}});p.layers=C.layers.map(n=>({id:uid(),name:n,visible:true,locked:!!(C.locked&&C.locked.includes(n))}));p.lesson={id:C.id,step:0};
  openEditor(p);touchMeta()};
 $('#lsClose').onclick=()=>$('#mLessons').hidden=true;
 $('#bLearn').onclick=()=>openLessons();
