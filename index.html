@@ -377,7 +377,7 @@ body.icons #tools button{height:48px}
 <div class="modal" id="mExport" hidden>
  <div class="box">
   <h2>Send your art</h2>
-  <div class="brow" id="exKind"><button id="exPic" class="on">This picture</button><button id="exGif">Moving cartoon</button><button id="exStrip">All frames</button></div>
+  <div class="brow" id="exKind"><button id="exPic" class="on">This picture</button><button id="exGif">Moving cartoon</button><button id="exStrip">All frames</button><button id="exBook" hidden>Whole book (PDF)</button></div>
   <p id="exHow" style="background:#13a86b;color:#fff;border-radius:14px;padding:10px 14px;font-weight:700;margin-top:12px">To send it: tap the pink Send button and confirm. The iPad share menu opens, so pick Messages, Mail or Messenger. You can also press and hold the picture and tap Share.</p>
   <p id="exMsg" style="color:var(--muted)"></p>
   <div id="exMedia"></div>
@@ -1371,13 +1371,13 @@ let dl=null,exBlob=null,exName='';
 (async()=>{try{dl=await window.claude?.use?.('downloads')}catch(_){dl=null}})();
 function flatWhite(f){const c=mk();const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,W,H);drawFrame(x,f);return c}
 const safeName=()=>P.name.replace(/[^\w\- ]+/g,'').trim()||'doodle';
-function showMedia(blob,ext){exBlob=blob;exName=safeName()+'.'+ext;const m=$('#exMedia');m.innerHTML='';const el=document.createElement('img');el.alt='Your art';el.src=URL.createObjectURL(blob);m.appendChild(el);
+function showMedia(blob,ext,prev){exBlob=blob;exName=safeName()+'.'+ext;const m=$('#exMedia');m.innerHTML='';const el=document.createElement('img');el.alt='Your art';el.src=URL.createObjectURL(prev||blob);m.appendChild(el);$('#exCopy').hidden=ext==='pdf';
  $('#exSave').hidden=true;$('#exShare').hidden=!(dl||canShare(blob));$('#exMsg').textContent='';$('#exHow').hidden=false}
-function canShare(b){try{if(document.featurePolicy&&!document.featurePolicy.allowsFeature('web-share'))return false;return !!(navigator.canShare&&navigator.canShare({files:[new File([b],'x.'+(b.type==='image/gif'?'gif':'png'),{type:b.type})]}))}catch(_){return false}}
+function canShare(b){try{if(document.featurePolicy&&!document.featurePolicy.allowsFeature('web-share'))return false;return !!(navigator.canShare&&navigator.canShare({files:[new File([b],'x.'+(b.type==='image/gif'?'gif':b.type==='application/pdf'?'pdf':'png'),{type:b.type})]}))}catch(_){return false}}
 function pickKind(id){document.querySelectorAll('#exKind button').forEach(b=>b.classList.toggle('on',b.id===id))}
 function exPic(){pickKind('exPic');flatWhite(frame()).toBlob(b=>showMedia(b,'png'),'image/png')}
 function exStrip(){pickKind('exStrip');const n=P.frames.length,cols=Math.min(4,n),rows=Math.ceil(n/cols),tw=400,th=300;const c=mk(cols*tw+(cols+1)*12,rows*(th+40)+12);const x=c.getContext('2d');x.fillStyle='#f2f2f4';x.fillRect(0,0,c.width,c.height);x.font='600 20px Inter,sans-serif';x.fillStyle='#151518';
- P.frames.forEach((f,i)=>{const cx=12+(i%cols)*(tw+12),cy=12+Math.floor(i/cols)*(th+40);x.drawImage(flatWhite(f),cx,cy,tw,th);x.fillText(String(i+1),cx+6,cy+th+28)});c.toBlob(b=>showMedia(b,'png'),'image/png')}
+ P.frames.forEach((f,i)=>{const cx=12+(i%cols)*(tw+12),cy=12+Math.floor(i/cols)*(th+40);x.drawImage(flatWhite(f),cx,cy,tw,th);x.fillText((isBook()?'Page ':'')+(i+1),cx+6,cy+th+28)});c.toBlob(b=>showMedia(b,'png'),'image/png')}
 function gifIndex(d){const n=d.length/4,o=new Uint8Array(n);for(let i=0;i<n;i++){const j=i*4;o[i]=Math.round(d[j]*5/255)*42+Math.round(d[j+1]*6/255)*6+Math.round(d[j+2]*5/255)}return o}
 function lzw(idx,out){const min=8,clear=256,eoi=257;let size=9,next=258,cur=0,bits=0;const dict=new Map();const bytes=[];
  const emit=c=>{cur|=c<<bits;bits+=size;while(bits>=8){bytes.push(cur&255);cur>>>=8;bits-=8}};
@@ -1396,8 +1396,29 @@ function exGif(){pickKind('exGif');if(P.frames.length<2){$('#exMedia').innerHTML
  $('#exMsg').textContent='Making your cartoon…';$('#exMedia').innerHTML='';
  setTimeout(()=>{const w=600,h=450,c=mk(w,h),x=c.getContext('2d',{willReadFrequently:true});const fr=P.frames.map(f=>{x.drawImage(flatWhite(f),0,0,w,h);return x.getImageData(0,0,w,h).data});
   showMedia(makeGif(fr,w,h,Math.max(2,Math.round(100/P.fps))),'gif')},30)}
-$('#bExport').onclick=()=>{stopPlay();$('#mExport').hidden=false;$('#exMedia').innerHTML='';P.frames.length>1?exGif():exPic()};
-$('#exPic').onclick=exPic;$('#exGif').onclick=exGif;$('#exStrip').onclick=exStrip;
+
+function wrapLines(x,t,maxW){const out=[];for(const para of String(t).split('\n')){let cur='';for(const w of para.split(/ +/)){const tst=cur?cur+' '+w:w;if(cur&&x.measureText(tst).width>maxW){out.push(cur);cur=w}else cur=tst}out.push(cur)}return out}
+function bookPage(f,i){const words=(P.notes[f.id]||'').trim(),placed=P.ptext&&P.ptext[f.id]&&words;const c=mk(W,H+(placed||!words?0:260)),x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(flatWhite(f),0,0);
+ if(!placed&&words){x.font='34px Georgia, serif';x.fillStyle='#222';x.textAlign='center';wrapLines(x,words,W-160).slice(0,5).forEach((l,k)=>x.fillText(l,W/2,H+60+k*46))}
+ x.textAlign='center';x.font='20px Inter, sans-serif';x.fillStyle='#999';x.fillText(String(i+1),W/2,c.height-14);return c}
+function coverPage(){const c=mk(),x=c.getContext('2d');x.fillStyle='#fbf7f0';x.fillRect(0,0,W,H);x.drawImage(flatWhite(P.frames[0]),W*.2,H*.28,W*.6,H*.6);
+ x.fillStyle='#151518';x.textAlign='center';x.font='bold 64px Georgia, serif';wrapLines(x,P.name,W-160).slice(0,2).forEach((l,k)=>x.fillText(l,W/2,120+k*72));return c}
+const jpg=c=>new Promise(r=>c.toBlob(b=>b.arrayBuffer().then(a=>r(new Uint8Array(a))),'image/jpeg',.88));
+async function makePdf(canvases){const enc=new TextEncoder(),parts=[],offs=[];let len=0;const push=d=>{const u=typeof d==='string'?enc.encode(d):d;parts.push(u);len+=u.length};
+ const n=canvases.length;push('%PDF-1.4\n%\xE2\xE3\n');const obj=(id,body)=>{offs[id]=len;push(id+' 0 obj\n');body();push('\nendobj\n')};
+ obj(1,()=>push('<< /Type /Catalog /Pages 2 0 R >>'));
+ obj(2,()=>push('<< /Type /Pages /Count '+n+' /Kids ['+canvases.map((_,i)=>(3+i*3)+' 0 R').join(' ')+'] >>'));
+ for(let i=0;i<n;i++){const c=canvases[i],pw=612,ph=Math.round(612*c.height/c.width),id=3+i*3,data=await jpg(c),cs='q '+pw+' 0 0 '+ph+' 0 0 cm /Im0 Do Q';
+  obj(id,()=>push('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 '+pw+' '+ph+'] /Resources << /XObject << /Im0 '+(id+1)+' 0 R >> >> /Contents '+(id+2)+' 0 R >>'));
+  obj(id+1,()=>{push('<< /Type /XObject /Subtype /Image /Width '+c.width+' /Height '+c.height+' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+data.length+' >>\nstream\n');push(data);push('\nendstream')});
+  obj(id+2,()=>push('<< /Length '+cs.length+' >>\nstream\n'+cs+'\nendstream'))}
+ const total=3+n*3,xref=len;let t='xref\n0 '+total+'\n0000000000 65535 f \n';for(let i=1;i<total;i++)t+=String(offs[i]).padStart(10,'0')+' 00000 n \n';
+ push(t+'trailer\n<< /Size '+total+' /Root 1 0 R >>\nstartxref\n'+xref+'\n%%EOF');return new Blob(parts,{type:'application/pdf'})}
+async function exBook(){pickKind('exBook');$('#exMsg').textContent='Making your book…';$('#exMedia').innerHTML='';
+ const cov=coverPage(),pages=[cov,...P.frames.map((f,i)=>bookPage(f,i))];const pdf=await makePdf(pages);const prev=await new Promise(r=>cov.toBlob(r,'image/jpeg',.85));
+ showMedia(pdf,'pdf',prev);$('#exMsg').textContent='A PDF book: a cover plus '+P.frames.length+' page'+(P.frames.length>1?'s':'')+' with their words. It opens on any phone or computer and prints nicely.'}
+$('#bExport').onclick=()=>{stopPlay();commitSel();$('#mExport').hidden=false;$('#exMedia').innerHTML='';const bk=isBook();$('#exBook').hidden=!bk;$('#exGif').hidden=bk;$('#exStrip').textContent=bk?'All pages':'All frames';bk?exBook():P.frames.length>1?exGif():exPic()};
+$('#exPic').onclick=exPic;$('#exGif').onclick=exGif;$('#exStrip').onclick=exStrip;$('#exBook').onclick=exBook;
 $('#exClose').onclick=()=>{$('#mExport').hidden=true;$('#exMedia').innerHTML=''};
 $('#exShare').onclick=async()=>{if(!exBlob)return;const file=new File([exBlob],exName,{type:exBlob.type});
  if(canShare(exBlob)){try{await navigator.share({files:[file]});return}catch(err){if(err&&err.name==='AbortError')return}}
