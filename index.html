@@ -124,7 +124,7 @@ button.undo{color:var(--acc)}
 #editor.book #bPlay,#editor.book #bOnion,#editor.book .fctl label{display:none}
 #strip button .pg{font-size:10px}
 #selBar{position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:5;display:flex;gap:4px;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:4px;box-shadow:0 6px 24px rgba(0,0,0,.15)}
-#selBar button{min-height:36px;min-width:40px;padding:0 12px;border-radius:999px;font-size:14px}#selBar button.on{background:var(--acc);color:#fff}
+#selBar{max-width:calc(100% - 16px);overflow-x:auto}#selBar button{flex:none;min-height:36px;min-width:40px;padding:0 12px;border-radius:999px;font-size:14px}#selBar button.on{background:var(--acc);color:#fff}
 #mBook .box{width:min(900px,100%)}#bkImg{width:100%;max-height:58vh;object-fit:contain;border-radius:10px;background:#fff;box-shadow:inset 0 0 0 1px var(--line);display:block;margin-top:8px}
 #bkText{font:20px/1.5 Georgia,serif;white-space:pre-wrap;margin:14px 4px;min-height:1.5em}#bkNum{flex:1;text-align:center;color:var(--muted);align-self:center}
 @media(max-aspect-ratio:1/1){#notesBox textarea{min-height:90px}}
@@ -262,7 +262,7 @@ body.icons #tools button{height:48px}
   <div id="paper"><canvas id="view" width="1200" height="900"></canvas><canvas id="guide" width="1200" height="900"></canvas></div>
   <button id="zoomPill" hidden aria-label="Fit to screen">100%</button>
   <div id="shapeBar" hidden><button data-sh="line" class="on" aria-label="Straight line (ruler)" data-tip="Straight line"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20L20 4"/></svg></button><button data-sh="rect" aria-label="Rectangle" data-tip="Rectangle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="6" width="16" height="12" rx="1"/></svg></button><button data-sh="ellipse" aria-label="Circle" data-tip="Circle or oval"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/></svg></button><button id="shFill" aria-label="Filled shapes" data-tip="Filled or outline"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="5" y="5" width="14" height="14" rx="2"/></svg></button></div>
-  <div id="selBar" hidden><button id="sDone" class="on">Done</button><button id="sCopy" aria-label="Duplicate selection">Copy</button><button id="sFlip" aria-label="Flip selection">Flip</button><button id="sSm" aria-label="Smaller">−</button><button id="sBig" aria-label="Bigger">+</button><button id="sDel" aria-label="Delete selection">Delete</button></div>
+  <div id="selBar" hidden><button id="sDone" class="on">Done</button><button id="sClip" aria-label="Copy to paste on any page">Copy</button><button id="sCut" aria-label="Cut to paste on any page">Cut</button><button id="sCopy" aria-label="Duplicate here">Duplicate</button><button id="sFlip" aria-label="Flip selection">Flip</button><button id="sSm" aria-label="Smaller">−</button><button id="sBig" aria-label="Bigger">+</button><button id="sDel" aria-label="Delete selection">Delete</button></div>
 </main>
 <section id="lesson" hidden>
    <div class="lhead"><div><div class="stp" id="lStep"></div><h3 id="lTitle"></h3></div><button id="lMin" aria-label="Collapse steps">–</button></div>
@@ -399,6 +399,7 @@ body.icons #tools button{height:48px}
   <h2>Settings</h2>
   <div class="brow"><button id="setFinger">Fingers draw: on</button></div>
   <div class="brow"><button id="setNames">Button names: on press</button></div>
+  <div class="brow"><button id="setBook">Storybook pages: off</button></div>
   <p class="note">When an Apple Pencil is used, fingers stop drawing so your hand can rest on the screen. Tap with two fingers anywhere on the page to undo.</p>
   <div class="brow"><button id="moreClose" class="on">Done</button></div>
  </div>
@@ -501,6 +502,7 @@ async function showHome(){$('#tip').hidden=true;
  let list=[];try{list=await dbAll()}catch(e){}
  list.sort((a,b)=>b.updated-a.updated);
  if(!list.length){g.innerHTML='<div class="empty">No drawings yet. Start one above and it will show up here.</div>';return}
+ let lb=0;try{lb=+localStorage.getItem('dd-lastbk')||0}catch(_){}const bb=$('#bkUp');bb.classList.toggle('on',Date.now()-lb>7*864e5);bb.textContent=lb?'Back up':'Back up now';
  g.innerHTML=list.map(p=>`<div class="card"><button class="open" data-id="${esc(p.id)}" aria-label="Open ${esc(p.name)}"><img alt="" src="${esc(p.thumb||'')}"></button><div class="meta"><div><b>${esc(p.name)}</b><small>${esc(new Date(p.updated).toLocaleDateString(undefined,{month:'short',day:'numeric'}))} · ${p.frames.length} ${p.kind==='book'?'page':'frame'}${p.frames.length>1?'s':''}</small></div><button data-del="${esc(p.id)}" aria-label="Delete ${esc(p.name)}">✕</button></div></div>`).join('');
 }
 $('#gallery').addEventListener('click',async e=>{
@@ -519,8 +521,9 @@ $('#bkUp').onclick=async()=>{if(!idb){toast('Saving isn\'t available in this bro
  const keys=await tx('images','readonly',s=>s.getAllKeys());const images={};for(const k of keys||[]){const v=await dbGet('images',k);if(v)images[k]=await b2d(v)}
  const blob=new Blob([JSON.stringify({app:'doodle-den',v:1,made:Date.now(),projects:list,images})],{type:'application/json'});
  const name='drawings-backup-'+new Date().toISOString().slice(0,10)+'.json';
- if(dl){try{await dl.save({filename:name,data:blob});toast('Backup ready. Save it to Files or iCloud Drive.')}catch(err){toast(err&&err.code==='declined'?'Backup cancelled':'Backup didn\'t work here')}return}
- const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();toast('Backup saved to your downloads')};
+ if(dl){try{await dl.save({filename:name,data:blob});try{localStorage.setItem('dd-lastbk',Date.now())}catch(_){}toast('Backup ready. Save it to Files or iCloud Drive.')}catch(err){toast(err&&err.code==='declined'?'Backup cancelled':'Backup didn\'t work here')}return}
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();try{localStorage.setItem('dd-lastbk',Date.now())}catch(_){}toast('Backup saved to your downloads')};
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(_){}
 $('#bkRestore').onclick=()=>$('#fRestore').click();
 $('#fRestore').onchange=async e=>{const file=e.target.files[0];e.target.value='';if(!file)return;if(!idb){toast('Saving isn\'t available in this browser');return}
  let data;try{data=JSON.parse(await file.text())}catch(_){toast('That file isn\'t a backup');return}
@@ -564,7 +567,7 @@ const TOOLS=[
  ['pick','Pick','<path d="M14 4l6 6-3 3-6-6z"/><path d="M12 9l-7 7v3h3l7-7"/>']];
 const SV=b=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${b}</svg>`;
 let curBrush='pen';
-$('#tools').innerHTML=`<button id="tBrush" aria-label="Brushes" data-tip="Brushes: tap again for more">${SV(BRUSHES[0][2])}<span class="lbl">Brush</span></button>`+TOOLS.map(t=>`<button data-tool="${t[0]}" aria-label="${t[1]}" data-tip="${t[1]}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${t[2]}</svg><span class="lbl">${t[1]}</span></button>`).join('')+`<button id="tSym" class="tog" aria-label="Mirror" data-tip="Mirror drawing (symmetry)">${SV('<path d="M12 3v18" stroke-dasharray="2 2"/><path d="M9 7L4 12l5 5z"/><path d="M15 7l5 5-5 5z"/>')}<span class="lbl">Mirror</span></button><button id="tGrid" class="tog" aria-label="Grid" data-tip="Grid: off, large, small">${SV('<rect x="4" y="4" width="16" height="16" rx="1"/><path d="M4 9.3h16M4 14.6h16M9.3 4v16M14.6 4v16"/>')}<span class="lbl">Grid</span></button>`+'<button id="tUndo" class="undo" aria-label="Undo" data-tip="Undo"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M9 4L4 9l5 5\"/><path d=\"M4 9h10a6 6 0 010 12h-4\"/></svg><span class="lbl">Undo</span></button><div class="sz">Size<div id="dot"><span></span></div><div class="rot"><input type="range" id="size" min="1" max="80" value="8" aria-label="Brush size"></div></div>';
+$('#tools').innerHTML=`<button id="tBrush" aria-label="Brushes" data-tip="Brushes: tap again for more">${SV(BRUSHES[0][2])}<span class="lbl">Brush</span></button>`+TOOLS.map(t=>`<button data-tool="${t[0]}" aria-label="${t[1]}" data-tip="${t[1]}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${t[2]}</svg><span class="lbl">${t[1]}</span></button>`).join('')+`<button id="tPaste" hidden aria-label="Paste" data-tip="Paste what you copied">${SV('<rect x="6" y="4" width="12" height="17" rx="2"/><path d="M9 4V3h6v1"/><path d="M9 11h6M9 15h4"/>')}<span class="lbl">Paste</span></button><button id="tSym" class="tog" aria-label="Mirror" data-tip="Mirror drawing (symmetry)">${SV('<path d="M12 3v18" stroke-dasharray="2 2"/><path d="M9 7L4 12l5 5z"/><path d="M15 7l5 5-5 5z"/>')}<span class="lbl">Mirror</span></button><button id="tGrid" class="tog" aria-label="Grid" data-tip="Grid: off, large, small">${SV('<rect x="4" y="4" width="16" height="16" rx="1"/><path d="M4 9.3h16M4 14.6h16M9.3 4v16M14.6 4v16"/>')}<span class="lbl">Grid</span></button>`+'<button id="tUndo" class="undo" aria-label="Undo" data-tip="Undo"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M9 4L4 9l5 5\"/><path d=\"M4 9h10a6 6 0 010 12h-4\"/></svg><span class="lbl">Undo</span></button><div class="sz">Size<div id="dot"><span></span></div><div class="rot"><input type="range" id="size" min="1" max="80" value="8" aria-label="Brush size"></div></div>';
 $('#tools').addEventListener('click',e=>{const b=e.target.closest('[data-tool]');if(b)setTool(b.dataset.tool)});
 function setTool(t){if(t!==tool)commitSel();if(t==='pick'&&tool!=='pick')prevTool=tool;tool=t;document.querySelectorAll('[data-tool]').forEach(b=>b.classList.toggle('on',b.dataset.tool===t));
  const br=BRUSHES.find(x=>x[0]===t);if(br){curBrush=t;const tb=$('#tBrush');tb.innerHTML=SV(br[2])+'<span class="lbl">'+br[1]+'</span>';tb.setAttribute('aria-label',br[1]+' (tap again for more brushes)')}
@@ -618,6 +621,7 @@ function fit(){const st=$('#stage');const w=st.clientWidth-24,h=st.clientHeight-
 const ro=new ResizeObserver(fit);ro.observe($('#stage'));
 
 function openEditor(p){
+ if(p.lesson&&p.lesson.id==='critter'&&p.kind!=='book'){p.kind='book';setTimeout(touchMeta,0)}
  P=p;fi=0;lid=p.layers[p.layers.length-1].id;undos.length=redos.length=0;dirty.clear();dead.clear();
  if(p.kind==='color'){lid=p.layers[0].id;setTool('fill')}else setTool('pen');
  $('#home').hidden=true;$('#editor').hidden=false;$('#pname').textContent=p.name;$('#fps').value=p.fps;$('#saveState').textContent=idb?'Saved':'Not saving';
@@ -824,6 +828,16 @@ function drawSel(){
 function selUndo(S,stamp){const items=[];for(const q of S.parts){if(!P.layers.some(l=>l.id===q.lid))continue;const ctx=getCv(S.f,q.lid,true).getContext('2d');if(stamp)ctx.drawImage(q.cv,S.x,S.y,S.w*S.s,S.h*S.s);items.push({f:S.f.id,l:q.lid,x:0,y:0,before:q.before,after:ctx.getImageData(0,0,W,H)});changed(S.f,q.lid)}
  if(items.length===1)pushUndo(items[0]);else if(items.length)pushUndo({fn:1,undo:()=>items.forEach(u=>apply(u,'undo')),redo:()=>items.forEach(u=>apply(u,'redo'))})}
 function commitSel(){if(!sel)return;const S=sel;sel=null;$('#selBar').hidden=true;selUndo(S,true)}
+
+/* clipboard: copy or cut a selection, paste on any page, frame or drawing (same spot) */
+let clip=null;
+function toClip(){const S=sel;clip={x:S.x,y:S.y,s:S.s,w:S.w,h:S.h,parts:S.parts.map(q=>{const L=P.layers.find(l=>l.id===q.lid);const c=mk(q.cv.width,q.cv.height);c.getContext('2d').drawImage(q.cv,0,0);return{lid:q.lid,name:L?L.name:'',cv:c}})};$('#tPaste').hidden=false}
+$('#sClip').onclick=()=>{if(!sel)return;toClip();toast('Copied. Go to any page or frame and tap Paste in the tool bar.')};
+$('#sCut').onclick=()=>{if(!sel)return;toClip();const S=sel;sel=null;$('#selBar').hidden=true;selUndo(S,false);toast('Cut. Tap Paste on any page or frame to put it back.')};
+$('#tPaste').onclick=()=>{if(!clip)return;commitSel();const f=frame(),map=new Map();
+ for(const q of clip.parts){let L=P.layers.find(l=>l.id===q.lid)||P.layers.find(l=>l.name&&l.name===q.name);if(!L||L.locked||!L.visible)L=layer();if(L.locked||!L.visible)L=P.layers.find(l=>!l.locked&&l.visible);if(!L){toast('Every layer is locked or hidden');return}
+  let m=map.get(L.id);if(!m){const c=mk(clip.w,clip.h);m={lid:L.id,cv:c,before:getCv(f,L.id,true).getContext('2d').getImageData(0,0,W,H)};map.set(L.id,m)}m.cv.getContext('2d').drawImage(q.cv,0,0)}
+ setTool('lasso');mkSel([...map.values()],clip.x,clip.y,f);sel.s=clip.s;req();toast('Pasted in the same spot. Drag to move, then tap Done.')};
 $('#sDone').onclick=()=>commitSel();
 $('#sDel').onclick=()=>{if(!sel)return;const S=sel;sel=null;$('#selBar').hidden=true;selUndo(S,false)};
 $('#sCopy').onclick=()=>{if(!sel)return;const S=sel;for(const q of S.parts)getCv(S.f,q.lid,true).getContext('2d').drawImage(q.cv,S.x,S.y,S.w*S.s,S.h*S.s);
@@ -941,8 +955,9 @@ $('#bPlay').onclick=()=>playing?stopPlay():play();
 
 /* settings */
 function updFinger(){$('#setFinger').textContent='Fingers draw: '+(fingerDraw?'on':'off');$('#setFinger').classList.toggle('on',fingerDraw)}
-$('#bMore').onclick=()=>{updFinger();$('#mMore').hidden=false};
+$('#bMore').onclick=()=>{updFinger();$('#setBook').textContent='Storybook pages: '+(isBook()?'on':'off');$('#setBook').classList.toggle('on',isBook());$('#mMore').hidden=false};
 $('#setFinger').onclick=()=>{fingerDraw=!fingerDraw;updFinger()};
+$('#setBook').onclick=()=>{if(!P)return;P.kind=isBook()?'draw':'book';const bk=isBook();$('#editor').classList.toggle('book',bk);if(bk){onion=false;$('#bOnion').classList.remove('on')}$('#setBook').textContent='Storybook pages: '+(bk?'on':'off');$('#setBook').classList.toggle('on',bk);renderFrames();showNotes();touchMeta();fit();req();toast(bk?'Frames are now pages, each with its own notepad':'Back to animation frames')};
 $('#moreClose').onclick=()=>$('#mMore').hidden=true;
 
 /* ---------- courses ---------- */
