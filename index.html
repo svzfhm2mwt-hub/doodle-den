@@ -136,6 +136,9 @@ button.undo{color:var(--acc)}
 #brushPop button{justify-content:flex-start;gap:8px;min-height:42px;padding:0 10px;font-size:14px;font-weight:500}#brushPop button.on{background:var(--acc-soft);color:var(--acc)}#brushPop svg{width:22px;height:22px;flex:none}
 #tools .tog.on{background:var(--acc-soft);color:var(--acc)}
 .bkrow{display:flex;gap:6px;align-items:center}.bkrow button{min-height:36px;font-size:14px;padding:0 12px}
+#txIn{width:100%;min-height:110px;border:1px solid var(--line);border-radius:10px;padding:10px;font:17px/1.4 Inter,sans-serif;background:light-dark(#fff,#1d1d22);color:var(--ink);margin-top:8px}
+#txFonts{flex-wrap:wrap;margin-top:10px}#txFonts button{font-size:16px;min-height:38px}
+#txPrev{width:100%;background:#fff;border-radius:10px;box-shadow:inset 0 0 0 1px var(--line);margin-top:10px;max-height:180px;object-fit:contain;display:block}
 #toast{position:fixed;left:50%;bottom:110px;transform:translateX(-50%);background:light-dark(#151518,#f2f2f5);color:light-dark(#fff,#151518);padding:9px 16px;border-radius:999px;font-weight:500;font-size:14px;z-index:50;max-width:90vw;text-align:center;pointer-events:none;box-shadow:0 6px 24px rgba(0,0,0,.2)}
 @media(max-aspect-ratio:1/1){
  #editor{grid-template:"top top" auto "tools stage" minmax(0,1fr) "lesson lesson" auto "side side" auto "frames frames" auto / 64px minmax(0,1fr)}
@@ -277,7 +280,7 @@ body.icons #tools button{height:48px}
    <div class="tabs" id="nTabs"><button data-n="page" class="on">This page</button><button data-n="story">Whole story</button></div>
    <textarea id="nText" aria-label="Notes" spellcheck="true" autocorrect="on" autocapitalize="sentences" lang="en"></textarea>
    <small>Saved as you type.</small>
-   <div class="brow" style="margin-top:6px"><button id="nRead">Read the book</button></div>
+   <div class="brow" style="margin-top:6px"><button id="nPlace" class="on">Put words on page</button><button id="nRead">Read the book</button></div>
   </section>
 
   <section>
@@ -410,6 +413,18 @@ body.icons #tools button{height:48px}
   <div class="brow"><button id="bkCopy">Copy story text</button><button id="bkClose">Close</button></div>
  </div>
 </div>
+<div class="modal" id="mText" hidden>
+ <div class="box" style="width:min(560px,100%)">
+  <h2>Add words</h2>
+  <textarea id="txIn" spellcheck="true" autocorrect="on" autocapitalize="sentences" lang="en" placeholder="Type your words"></textarea>
+  <div class="tabs" id="txFonts"><button data-font="story" class="on" style="font-family:Georgia,serif">Storybook</button><button data-font="clean" style="font-family:Inter,sans-serif">Clean</button><button data-font="hand" style="font-family:Yellowtail,cursive">Script</button><button data-font="fun" style="font-family:'Rubik Bubbles',sans-serif">Bubble</button><button data-font="bold" style="font-family:Bungee,sans-serif">Bold</button><button data-font="west" style="font-family:Rye,serif">Western</button></div>
+  <div class="sl" style="grid-template-columns:4em 1fr;margin-top:6px">Size<input type="range" id="txSize" min="18" max="160" value="44"></div>
+  <div class="brow"><button data-al="left">Left</button><button data-al="center" class="on">Center</button><button id="txBox">Box behind words</button></div>
+  <img id="txPrev" alt="Preview">
+  <p class="note" style="font-size:13px">Uses your current color. After placing, drag the words to move them, use − and + to resize, then tap Done.</p>
+  <div class="brow"><button id="txDel" hidden>Remove from page</button><button id="txCancel">Cancel</button><button id="txGo" class="on">Place on page</button></div>
+ </div>
+</div>
 <div id="brushPop" hidden></div>
 <div id="toast" hidden></div>
 <div id="tip" hidden></div>
@@ -455,7 +470,7 @@ async function saveNow(){
    if(c)await dbPut('images',await toBuf(c),k);else await dbDel('images',k)}
   for(const k of gone)await dbDel('images',k);
   const th=mk(240,180);const tc=th.getContext('2d');tc.fillStyle='#fff';tc.fillRect(0,0,240,180);tc.drawImage(flat(P.frames[0]),0,0,240,180);
-  await dbPut('projects',{id:P.id,name:P.name,kind:P.kind,fps:P.fps,layers:P.layers,frames:P.frames.map(f=>f.id),trace:P.trace?{opacity:P.trace.opacity,visible:P.trace.visible,has:!!P.trace.cv}:null,lesson:P.lesson,notes:P.notes||{},story:P.story||'',updated:Date.now(),created:P.created,thumb:th.toDataURL('image/jpeg',.7)});
+  await dbPut('projects',{id:P.id,name:P.name,kind:P.kind,fps:P.fps,layers:P.layers,frames:P.frames.map(f=>f.id),trace:P.trace?{opacity:P.trace.opacity,visible:P.trace.visible,has:!!P.trace.cv}:null,lesson:P.lesson,notes:P.notes||{},story:P.story||'',ptext:P.ptext||{},updated:Date.now(),created:P.created,thumb:th.toDataURL('image/jpeg',.7)});
   metaDirty=false;$('#saveState').textContent='Saved';
  }catch(e){$('#saveState').textContent='Not saved';console.error(e)}
 }
@@ -468,7 +483,7 @@ function newProject(kind,name){
 }
 async function loadProject(id){
  const m=await dbGet('projects',id);if(!m)return null;
- const p={id:m.id,name:m.name,kind:m.kind,fps:m.fps||8,layers:m.layers,frames:[],trace:null,lesson:m.lesson||null,notes:m.notes||{},story:m.story||'',created:m.created};
+ const p={id:m.id,name:m.name,kind:m.kind,fps:m.fps||8,layers:m.layers,frames:[],trace:null,lesson:m.lesson||null,notes:m.notes||{},story:m.story||'',ptext:m.ptext||{},created:m.created};
  const keys=await tx('images','readonly',s=>s.getAllKeys(IDBKeyRange.bound(id+'|',id+'|￿')));const have=new Set(keys||[]);
  for(const fid of m.frames){const f={id:fid,cv:{}};for(const l of m.layers){const k=id+'|'+fid+'|'+l.id;if(have.has(k))f.cv[l.id]=await bufToCanvas(await dbGet('images',k))}p.frames.push(f)}
  if(m.trace&&m.trace.has&&have.has(id+'|trace'))p.trace={cv:await bufToCanvas(await dbGet('images',id+'|trace')),opacity:m.trace.opacity,visible:m.trace.visible};
@@ -542,6 +557,7 @@ const BRUSHES=[
  ['soft','Airbrush','<circle cx="12" cy="12" r="7.5" stroke-dasharray="1.2 2.6"/><circle cx="12" cy="12" r="3"/>']];
 const TOOLS=[
  ['shape','Shapes and ruler','<rect x="3" y="11" width="9" height="9" rx="1"/><circle cx="16" cy="8" r="5"/>'],
+ ['text','Text','<path d="M5 6V4h14v2M12 4v16M9 20h6"/>'],
  ['fill','Fill','<path d="M5 12l7-7 7 7-7 7z"/><path d="M19 15c0 2 1 3 1 4a1 1 0 01-2 0c0-1 1-2 1-4z"/>'],
  ['eraser','Eraser','<path d="M8 20l-4-4 10-10 6 6-8 8z"/><path d="M8 20h12"/>'],
  ['lasso','Lasso','<path d="M12 4c5 0 8 2.5 8 5.5S16.5 15 12 15s-8-2.5-8-5.5S7 4 12 4z" stroke-dasharray="2.5 2.5"/><path d="M7 14c-1 2 0 4 2 4s2 2 0 3"/>'],
@@ -631,7 +647,8 @@ function drawShape(){const s=stroke,a=s.pts[0];let b=s.pts[1]||a;sctx.clearRect(
  s.bb=[Math.min(a.x,b.x)-size,Math.min(a.y,b.y)-size,Math.max(a.x,b.x)+size,Math.max(a.y,b.y)+size]}
 function drawOver(){if(playing)return;if(gridM){const g=gridM===1?100:30;vctx.save();vctx.lineWidth=1;for(let i=1;i*g<Math.max(W,H);i++){vctx.strokeStyle=gridM===2&&i%5===0?'rgba(61,107,255,.38)':'rgba(61,107,255,.2)';vctx.beginPath();if(i*g<W){vctx.moveTo(i*g+.5,0);vctx.lineTo(i*g+.5,H)}if(i*g<H){vctx.moveTo(0,i*g+.5);vctx.lineTo(W,i*g+.5)}vctx.stroke()}vctx.restore()}
  if(sym){vctx.save();vctx.setLineDash([10,8]);vctx.strokeStyle='rgba(255,45,107,.6)';vctx.lineWidth=2;vctx.beginPath();vctx.moveTo(W/2,0);vctx.lineTo(W/2,H);vctx.stroke();vctx.restore()}}
-function drawFrame(ctx,f,live){for(const L of P.layers){if(!L.visible)continue;const c=f.cv[L.id];
+function drawFrame(ctx,f,live){drawLayers(ctx,f,live);drawPText(ctx,f)}
+function drawLayers(ctx,f,live){for(const L of P.layers){if(!L.visible)continue;const c=f.cv[L.id];
  if(live&&live.lid===L.id&&live.f===f){tctx.clearRect(0,0,W,H);if(c)tctx.drawImage(c,0,0);applyStroke(tctx,live);ctx.drawImage(tmp,0,0)}else if(c)ctx.drawImage(c,0,0)}}
 function flat(f){t2.clearRect(0,0,W,H);drawFrame(t2,f);return tmp2}
 function buildOnion(){octx.clearRect(0,0,W,H);
@@ -642,7 +659,7 @@ function render(){if(!P)return;vctx.fillStyle='#fff';vctx.fillRect(0,0,W,H);
  if(P.trace&&P.trace.visible&&!playing){vctx.globalAlpha=P.trace.opacity;vctx.drawImage(P.trace.cv,0,0);vctx.globalAlpha=1}
  if(onion&&!playing&&P.frames.length>1){if(!onionOK)buildOnion();vctx.drawImage(onionCv,0,0)}
  drawFrame(vctx,frame(),stroke&&stroke.drawn?stroke:null);
- drawOver();drawSel();drawGuides()}
+ drawOver();drawSel();if(tool==='text'&&isBook()&&!playing){const cv=ptCanvas(frame());if(cv){const o=P.ptext[frame().id];vctx.save();vctx.setLineDash([6,6]);vctx.strokeStyle='rgba(61,107,255,.7)';vctx.lineWidth=2;vctx.strokeRect(o.cx-cv.width*o.s/2,o.y,cv.width*o.s,cv.height*o.s);vctx.restore()}}drawGuides()}
 
 /* pointer input */
 function pt(e){const r=view.getBoundingClientRect();return{x:(e.clientX-r.left)*W/r.width,y:(e.clientY-r.top)*H/r.height,t:e.timeStamp||performance.now(),v:0,p:e.pointerType==='pen'?(e.pressure||.5):.5,alt:altOf(e)}}
@@ -663,6 +680,8 @@ view.addEventListener('pointerdown',e=>{
  if(L.locked){toast('"'+L.name+'" is locked. Pick another layer to draw on.');return}
  if(tool==='fill')return doFill(p);
  if(tool==='lasso')return lassoDown(p,e);
+ if(tool==='text'&&!sel&&ptHit(p)){const o=P.ptext[frame().id];ptDrag={id:e.pointerId,ox:p.x-o.cx,oy:p.y-o.y,sx:p.x,sy:p.y,moved:false};return}
+ if(tool==='text'){if(sel&&p.x>=sel.x&&p.y>=sel.y&&p.x<=sel.x+sel.cv.width*sel.s&&p.y<=sel.y+sel.cv.height*sel.s)return lassoDown(p,e);commitSel();openText('',p,null,false);return}
  stroke={id:e.pointerId,touch:e.pointerType==='touch',pen:e.pointerType==='pen',lid:L.id,f:frame(),erase:tool==='eraser',kind:tool,col:color,
   alpha:(tool==='marker'?.5:tool==='crayon'?.92:tool==='pencil'?.9:tool==='water'?.85:1)*alpha,pts:[p],bb:[p.x,p.y,p.x,p.y],drawn:false,sym,shape,shFill};
  if(stroke.pen&&p.alt<.75&&(tool==='pen'||tool==='crayon'||tool==='pencil')){stroke.kind='shade';stroke.alpha*=.55}
@@ -670,6 +689,7 @@ view.addEventListener('pointerdown',e=>{
 });
 view.addEventListener('pointermove',e=>{
  if(e.pointerType==='touch'&&touches.has(e.pointerId)){const t=touches.get(e.pointerId);if(twoTap&&Math.hypot(e.clientX-t.x,e.clientY-t.y)>14)twoTap.moved=true}
+ if(ptDrag&&e.pointerId===ptDrag.id){e.preventDefault();const q=pt(e),o=P.ptext[frame().id];if(Math.hypot(q.x-ptDrag.sx,q.y-ptDrag.sy)>6)ptDrag.moved=true;if(ptDrag.moved){o.cx=q.x-ptDrag.ox;o.y=q.y-ptDrag.oy;req()}return}
  if(lasso&&e.pointerId===lasso.id){e.preventDefault();lassoMove(pt(e));return}
  if(!stroke||e.pointerId!==stroke.id)return;e.preventDefault();
  if(stroke.kind==='shape'){stroke.pts=[stroke.pts[0],pt(e)];drawShape();req();return}
@@ -679,6 +699,7 @@ view.addEventListener('pointermove',e=>{
 });
 function endPtr(e){
  if(e.pointerType==='touch'){touches.delete(e.pointerId);if(twoTap&&touches.size===0){if(!twoTap.moved&&performance.now()-twoTap.t<400)undo();twoTap=null}}
+ if(ptDrag&&e.pointerId===ptDrag.id){const d=ptDrag;ptDrag=null;if(d.moved){touchMeta();thumb(frame())}else ptEdit();return}
  if(lasso&&e.pointerId===lasso.id){lassoUp();return}
  if(stroke&&e.pointerId===stroke.id){if(e.type==='pointercancel'&&stroke.touch){stroke=null;req();return}finishStroke()}
 }
@@ -732,6 +753,48 @@ stg.addEventListener('pointerup',gEnd);stg.addEventListener('pointercancel',gEnd
 stg.addEventListener('wheel',e=>{e.preventDefault();const pp=$('#paper'),sr=stg.getBoundingClientRect(),bx=sr.left+pp.offsetLeft,by=sr.top+pp.offsetTop;
  if(e.ctrlKey){const z=Math.max(.5,Math.min(8,zm.z*Math.exp(-e.deltaY*.01)));zm.x=e.clientX-bx-(e.clientX-bx-zm.x)*z/zm.z;zm.y=e.clientY-by-(e.clientY-by-zm.y)*z/zm.z;zm.z=z}else{zm.x-=e.deltaX;zm.y-=e.deltaY}applyZoom()},{passive:false});
 
+/* ---------- text ---------- */
+const FONTS={story:'Georgia, "Times New Roman", serif',clean:'Inter, sans-serif',hand:'Yellowtail, cursive',fun:'"Rubik Bubbles", sans-serif',bold:'Bungee, sans-serif',west:'Rye, serif'};
+let txFont='story',txAl='center',txBoxOn=false,txAt=null,txLayer=null;
+function txOpts(){return{font:txFont,size:+$('#txSize').value,al:txAl,box:txBoxOn,color}}
+function textCanvas(){return renderText($('#txIn').value,txOpts())}
+function renderText(t0,o){const t=String(t0).replace(/\s+$/,'');const color=o.color,txAl=o.al,txBoxOn=o.box;const sz=o.size,fam=FONTS[o.font],lh=Math.round(sz*1.3),maxW=W-120,pad=txBoxOn?Math.round(sz*.6):6;
+ const m=mk(10,10).getContext('2d');m.font=`${sz}px ${fam}`;const lines=[];
+ for(const para of t.split('\n')){let cur='';for(const w of para.split(/ +/)){const tst=cur?cur+' '+w:w;if(cur&&m.measureText(tst).width>maxW){lines.push(cur);cur=w}else cur=tst}lines.push(cur)}
+ const tw=Math.ceil(Math.max(10,...lines.map(l=>m.measureText(l).width)));const c=mk(tw+pad*2,lines.length*lh+pad*2+Math.round(sz*.3)),x=c.getContext('2d');
+ if(txBoxOn){x.fillStyle='rgba(255,255,255,.88)';x.beginPath();x.roundRect(0,0,c.width,c.height,Math.round(sz*.4));x.fill()}
+ x.font=`${sz}px ${fam}`;x.fillStyle=color;x.textBaseline='top';x.textAlign=txAl;const ax=txAl==='center'?c.width/2:pad;
+ lines.forEach((l,i)=>x.fillText(l,ax,pad+i*lh+Math.round(sz*.1)));return c}
+function txPreview(){const c=textCanvas(),pv=mk(c.width+20,c.height+20),x=pv.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,pv.width,pv.height);x.drawImage(c,10,10);$('#txPrev').src=pv.toDataURL()}
+function openText(t,at,layerName,link){if(link!==undefined){txLink=link;$('#txDel').hidden=true}txAt=at;txLayer=layerName||null;$('#txIn').value=t;$('#mText').hidden=false;(document.fonts?document.fonts.ready:Promise.resolve()).then(txPreview);txPreview();if(!t)setTimeout(()=>$('#txIn').focus(),60)}
+$('#txIn').addEventListener('input',txPreview);$('#txSize').oninput=txPreview;
+$('#txFonts').addEventListener('click',e=>{const b=e.target.closest('[data-font]');if(!b)return;txFont=b.dataset.font;document.querySelectorAll('#txFonts button').forEach(x=>x.classList.toggle('on',x===b));
+ if(document.fonts)document.fonts.load(`40px ${FONTS[txFont]}`).then(txPreview).catch(()=>{});txPreview()});
+document.querySelectorAll('#mText [data-al]').forEach(b=>b.onclick=()=>{txAl=b.dataset.al;document.querySelectorAll('#mText [data-al]').forEach(x=>x.classList.toggle('on',x===b));txPreview()});
+$('#txBox').onclick=()=>{txBoxOn=!txBoxOn;$('#txBox').classList.toggle('on',txBoxOn);txPreview()};
+$('#txCancel').onclick=()=>$('#mText').hidden=true;
+$('#txGo').onclick=()=>{if(!$('#txIn').value.trim()){toast('Type some words first');return}$('#mText').hidden=true;
+ if(txLink&&isBook()){const f=frame();P.notes[f.id]=$('#txIn').value;P.ptext=P.ptext||{};const old=P.ptext[f.id];const o={...txOpts(),s:old?old.s:1};const cv=renderText(P.notes[f.id],o);
+  o.cx=old?old.cx:W/2;o.y=old?old.y:Math.max(0,H-cv.height-40);P.ptext[f.id]=o;showNotes();touchMeta();thumb(f);setTool('text');req();
+  toast(old?'Words updated':'Words placed. Drag them to move. Edit the notepad and the page updates as you type.');return}
+ if(txLayer){const L=layerByName(txLayer);if(L&&!L.locked&&L.visible){lid=L.id;renderLayers()}}
+ const L=layer();if(L.locked||!L.visible){toast('"'+L.name+'" is locked or hidden. Pick another layer.');return}
+ commitSel();const c=textCanvas(),f=frame(),lc=getCv(f,lid,true),before=lc.getContext('2d').getImageData(0,0,W,H);
+ let x,y;if(txAt){x=txAt.x-c.width/2;y=txAt.y-c.height/2}else{x=(W-c.width)/2;y=H-c.height-40}
+ x=Math.max(-c.width/2,Math.min(W-c.width/2,x));y=Math.max(0,Math.min(H-c.height,y));
+ sel={cv:c,x,y,s:1,f,lid,before};$('#selBar').hidden=false;req();toast('Drag the words where you want them, then tap Done')};
+$('#nPlace').onclick=()=>{commitSel();if(P.ptext&&P.ptext[frame().id]){ptEdit();return}const t=(P.notes[frame().id]||'').trim();openText(t,null,'Words',true);if(!t)toast('This page\'s notepad is empty, so type the words here')};
+
+/* linked page words (storybook): drawn from the page notepad, so edits show live */
+const ptCache=new Map();let txLink=false,ptDrag=null;
+function ptCanvas(f){const o=P&&P.ptext&&P.ptext[f.id];if(!o)return null;const t=(P.notes[f.id]||'').trim();if(!t)return null;const k=JSON.stringify([t,o.font,o.size,o.al,o.box,o.color]);const c=ptCache.get(f.id);if(c&&c.k===k)return c.cv;const cv=renderText(t,o);ptCache.set(f.id,{k,cv});return cv}
+function drawPText(ctx,f){const cv=ptCanvas(f);if(!cv)return;const o=P.ptext[f.id];ctx.drawImage(cv,o.cx-cv.width*o.s/2,o.y,cv.width*o.s,cv.height*o.s)}
+function ptHit(p){if(!isBook())return false;const f=frame(),cv=ptCanvas(f);if(!cv)return false;const o=P.ptext[f.id];const l=o.cx-cv.width*o.s/2;return p.x>=l&&p.y>=o.y&&p.x<=l+cv.width*o.s&&p.y<=o.y+cv.height*o.s}
+function ptEdit(){const f=frame(),o=P.ptext[f.id];txFont=o.font;txAl=o.al;txBoxOn=o.box;$('#txSize').value=o.size;
+ document.querySelectorAll('#txFonts button').forEach(x=>x.classList.toggle('on',x.dataset.font===txFont));document.querySelectorAll('#mText [data-al]').forEach(x=>x.classList.toggle('on',x.dataset.al===txAl));$('#txBox').classList.toggle('on',txBoxOn);
+ txLink=true;$('#txDel').hidden=false;openText(P.notes[f.id]||'',null)}
+$('#txDel').onclick=()=>{delete P.ptext[frame().id];$('#mText').hidden=true;touchMeta();thumb(frame());req()};
+
 /* ---------- lasso ---------- */
 let lasso=null,sel=null;
 function lassoDown(p,e){
@@ -772,7 +835,7 @@ function showNotes(){const box=$('#notesBox');if(!box)return;const on=isBook();b
  const t=$('#nText');if(nMode==='page'){$('#nTitle').textContent='Page '+(fi+1)+' notes';t.value=P.notes[frame().id]||'';t.placeholder='What happens on this page? Write the words for the page, or just your thoughts.'}
  else{$('#nTitle').textContent='Story notes';t.value=P.story||'';t.placeholder='Your big idea, characters, the beginning, middle and end…'}}
 $('#nTabs').addEventListener('click',e=>{const b=e.target.closest('[data-n]');if(b){nMode=b.dataset.n;showNotes()}});
-$('#nText').addEventListener('input',e=>{if(!P)return;if(nMode==='page')P.notes[frame().id]=e.target.value;else P.story=e.target.value;touchMeta()});
+$('#nText').addEventListener('input',e=>{if(!P)return;if(nMode==='page'){P.notes[frame().id]=e.target.value;if(P.ptext&&P.ptext[frame().id]){req();clearTimeout(nThT);nThT=setTimeout(()=>thumb(frame()),300)}}else P.story=e.target.value;touchMeta()});let nThT;
 let bkI=0;
 function bkShow(){const f=P.frames[bkI];const c=mk(),x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,W,H);x.drawImage(flat(f),0,0);
  $('#bkImg').src=c.toDataURL('image/jpeg',.85);$('#bkText').textContent=(P.notes[f.id]||'').trim()||'(No words on this page yet)';
@@ -850,7 +913,7 @@ function fitDraw(ctx,im,fill){const s=Math.min(W/im.width,H/im.height);const w=i
 /* frames */
 function renderFrames(){$('#strip').innerHTML=P.frames.map((f,i)=>`<button data-f="${i}" class="${i===fi?'on':''}" aria-label="${isBook()?'Page':'Frame'} ${i+1}"><canvas width="160" height="120"></canvas>${isBook()?'Page ':''}${i+1}</button>`).join('');P.frames.forEach(f=>thumb(f));showNotes();
  const cur=$('#strip .on');if(cur)cur.scrollIntoView({block:'nearest',inline:'nearest'})}
-function thumb(f){const i=P.frames.indexOf(f);const b=$('#strip [data-f="'+i+'"] canvas');if(!b)return;const c=b.getContext('2d');c.fillStyle='#fff';c.fillRect(0,0,160,120);for(const L of P.layers)if(L.visible&&f.cv[L.id])c.drawImage(f.cv[L.id],0,0,160,120)}
+function thumb(f){const i=P.frames.indexOf(f);const b=$('#strip [data-f="'+i+'"] canvas');if(!b)return;const c=b.getContext('2d');c.fillStyle='#fff';c.fillRect(0,0,160,120);for(const L of P.layers)if(L.visible&&f.cv[L.id])c.drawImage(f.cv[L.id],0,0,160,120);const pc=ptCanvas(f);if(pc){const o=P.ptext[f.id];c.drawImage(pc,(o.cx-pc.width*o.s/2)*160/W,o.y*120/H,pc.width*o.s*160/W,pc.height*o.s*120/H)}}
 function goFrame(i){commitSel();fi=Math.max(0,Math.min(P.frames.length-1,i));onionOK=false;document.querySelectorAll('#strip button').forEach(b=>b.classList.toggle('on',+b.dataset.f===fi));const cur=$('#strip .on');if(cur)cur.scrollIntoView({block:'nearest',inline:'nearest'});showNotes();req()}
 $('#strip').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(b){stopPlay();goFrame(+b.dataset.f)}});
 function insertFrame(f,at){P.frames.splice(at,0,f);for(const l in f.cv)markDirty(f,l);fi=at;onionOK=false;renderFrames();touchMeta();req()}
@@ -1121,7 +1184,7 @@ COURSES.push(
   {t:'Ink',say:'Ink the final lines on the Ink layer. Use thicker lines on the outside silhouette and thinner ones inside, which makes the figure pop.',use:{tool:'pen',size:5,layer:'Ink',color:'#151518'}},
   {t:'Color scheme',say:'Choose 2 main colors and 1 accent. Complementary pairs (opposite on the color wheel) feel bold. Use the Wheel tab to find them. Fill on the Color layer.',use:{tool:'fill',layer:'Color'},cols:['#3d6bff','#ffcc00','#ff3b30','#13a86b','#8c52ff','#ff7a1a']},
   {t:'Silhouette test',say:'Duplicate the frame with Copy, then fill the whole hero solid black on the new frame. Can you still tell who it is? If not, push the cape, the hair or the emblem shape further. Delete the test frame when you\'re done.'}]},
- {id:'critter',book:true,track:'Characters',name:'Storybook Animal Character',blurb:'Design a warm, original picture-book animal with a story in its details.',skills:['Cute proportions','Soft storybook shapes','Props and color that tell a story'],mins:40,ref:refCritter,layers:['Sketch','Ink','Color','Texture'],steps:[
+ {id:'critter',book:true,track:'Characters',name:'Storybook Animal Character',blurb:'Design a warm, original picture-book animal with a story in its details.',skills:['Cute proportions','Soft storybook shapes','Props and color that tell a story'],mins:40,ref:refCritter,layers:['Sketch','Ink','Color','Texture','Words'],steps:[
   {t:'Pick an animal and a story',say:'Choose an animal and give it one story detail: a hedgehog who knits, an owl who\'s afraid of the dark, a turtle mail carrier. The detail will become a prop.'},
   {t:'Cute proportions',say:'Draw a big head and a small body, roughly the same size as each other. Set the eyes low and wide on the face, which reads as young and sweet. Keep the limbs short and simple.',use:{tool:'pen',size:3,opac:100,layer:'Sketch',color:'#9aa0b0'}},
   {t:'Soft shapes',say:'Picture books avoid sharp corners. Round off everything, even spikes and ears. Make the outline a little wobbly, like a hand-drawn line.',use:{tool:'pen',size:3,layer:'Sketch'}},
