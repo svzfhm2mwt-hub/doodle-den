@@ -1,0 +1,1164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Doodle Den</title>
+<meta name="claude:search" content="A free drawing, coloring and flipbook animation app made for iPad and Apple Pencil. Draw with pressure-sensitive pens, markers and crayons on layers, fill shapes with color, and make frame-by-frame cartoons with onion skin and playback. Step-by-step lessons build original cartoon characters from simple shapes, and any photo can be turned into a coloring page or traced. Works like a kids' sketchbook, paint app or animation studio.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#f2f2f4">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Italianno&family=Yellowtail&family=Bungee&family=Rubik+Bubbles&family=Rye&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f2f2f4,#141416);--desk:light-dark(#e4e4e8,#232326);--panel:light-dark(#ffffff,#1c1c1f);--ink:light-dark(#151518,#f2f2f5);--muted:light-dark(#6e6e76,#9a9aa3);--line:light-dark(#e3e3e8,#2e2e33);--btn:transparent;--hov:light-dark(#efeff3,#2a2a2f);--acc:#3d6bff;--acc-soft:light-dark(#e8eeff,#1f2a4d);--pink:var(--acc);--blue:var(--acc)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.45 Inter,system-ui,-apple-system,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation;-webkit-font-smoothing:antialiased}
+button,input,select{font:inherit;color:inherit}
+button{border:0;background:var(--btn);border-radius:10px;min-height:44px;min-width:44px;padding:0 12px;cursor:pointer;font-weight:600;font-size:14px;display:inline-flex;align-items:center;justify-content:center;gap:6px;transition:background .12s}
+button:active{background:var(--hov)}
+button:disabled{opacity:.35}
+button.on{background:var(--acc);color:#fff}
+button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+button svg{width:22px;height:22px;flex:none}
+input[type=range]{accent-color:var(--acc);width:100%;height:28px}
+[hidden]{display:none!important}
+h1,h2,h3{margin:0;line-height:1.1;font-weight:700;letter-spacing:-.01em}
+.screen{position:fixed;inset:0}
+
+/* home */
+#home{overflow-y:auto;-webkit-overflow-scrolling:touch;padding:max(20px,env(safe-area-inset-top)) 20px 48px}
+.wrap{max-width:1120px;margin:0 auto}
+.hero{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;flex-wrap:wrap;padding:20px 0 24px}
+.hero h1{font-size:clamp(34px,5vw,48px);letter-spacing:-.03em}
+.hero p{font-size:16px;color:var(--muted);max-width:38em;margin:6px 0 0}
+.acts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}@media(max-width:1000px){.acts{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.act{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px;text-align:left;display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-height:132px}
+.act:active{background:var(--hov)}
+.act b{font-size:17px;font-weight:650;margin-top:8px}
+.act span{font-weight:400;color:var(--muted);font-size:14px}
+.act i{width:40px;height:40px;border-radius:10px;display:grid;place-items:center;color:var(--acc);background:var(--acc-soft);font-style:normal}
+.act i svg{width:22px;height:22px}
+.sect{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:36px 0 14px;flex-wrap:wrap}
+.sect h2{font-size:20px}
+#gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:16px}
+.card{position:relative}
+.card button.open{display:block;width:100%;padding:0;background:#fff;border-radius:12px;overflow:hidden;aspect-ratio:4/3;border:1px solid var(--line);box-shadow:0 1px 2px rgba(0,0,0,.06)}
+.card img{width:100%;height:100%;object-fit:cover;display:block}
+.card .meta{display:flex;align-items:center;justify-content:space-between;gap:4px;padding:8px 2px 0}
+.card .meta b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600;display:block}
+.card .meta small{color:var(--muted);display:block;font-size:13px}
+.card .meta button{color:var(--muted);font-weight:400}
+.empty{border:1px dashed var(--line);border-radius:14px;padding:28px;color:var(--muted);text-align:center}
+.note{font-size:13px;color:var(--muted);margin-top:24px}
+#storeWarn{background:var(--acc-soft);border-radius:10px;padding:10px 14px;margin-top:12px;font-size:14px}
+@media(max-width:760px){.acts{grid-template-columns:1fr}.act{min-height:0;flex-direction:row;align-items:center;gap:14px}.act b{margin:0}.act span{display:none}}
+
+/* editor */
+#editor{display:grid;grid-template:"top top top" auto "tools stage lesson" auto "tools stage side" minmax(0,1fr) "frames frames frames" auto / 64px minmax(0,1fr) 260px;background:var(--desk)}
+#top{grid-area:top;display:flex;align-items:center;gap:4px;padding:max(6px,env(safe-area-inset-top)) 8px 6px;background:var(--panel);border-bottom:1px solid var(--line)}
+#top .grow{flex:1}
+#pname{font-size:16px;font-weight:650;padding:0 8px;justify-content:flex-start;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:32vw}
+#saveState{font-size:12px;color:var(--muted);white-space:nowrap}
+#tools{grid-area:tools;background:var(--panel);display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 6px;overflow-y:auto;border-right:1px solid var(--line)}
+#tools button{width:48px;height:48px;flex-direction:column;gap:0;font-size:10px;padding:0}
+#tools .sz{width:52px;display:flex;flex-direction:column;align-items:center;font-size:11px;font-weight:600;color:var(--muted);margin-top:8px;padding-top:8px;border-top:1px solid var(--line)}
+#tools .sz .rot{width:44px;height:120px;position:relative}
+#tools .sz input{position:absolute;width:120px;left:-38px;top:44px;transform:rotate(-90deg)}
+#dot{width:40px;height:40px;display:grid;place-items:center}
+#dot span{display:block;border-radius:50%;background:var(--ink)}
+button.undo{color:var(--acc)}
+#tools #tUndo{margin-top:6px;background:var(--acc-soft)}
+#stage{grid-area:stage;position:relative;display:grid;place-items:center;overflow:hidden;padding:16px}
+#paper{position:relative;background:#fff;border-radius:4px;box-shadow:0 1px 3px rgba(0,0,0,.12),0 8px 28px rgba(0,0,0,.12)}
+#paper canvas{position:absolute;inset:0;width:100%;height:100%;border-radius:4px}
+#view{touch-action:none}
+#guide{pointer-events:none}
+#side{grid-area:side;background:var(--panel);overflow-y:auto;padding:12px;border-left:1px solid var(--line);display:flex;flex-direction:column;gap:18px}
+#side h3{font-size:12px;color:var(--muted);font-weight:600;margin-bottom:8px}
+.tabs{display:flex;gap:4px;overflow-x:auto;margin-bottom:8px;padding-bottom:2px}.tabs button{min-height:30px;min-width:0;padding:0 10px;font-size:12px;border-radius:999px;background:var(--hov);flex:none;font-weight:500}.tabs button.on{background:var(--acc);color:#fff}
+#wheel{width:100%;max-width:208px;aspect-ratio:1;display:block;margin:0 auto;touch-action:none}
+#swatches{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+#swatches button{min-width:0;min-height:0;aspect-ratio:1;padding:0;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(0,0,0,.12)}
+#swatches button.on{box-shadow:0 0 0 2px var(--panel),0 0 0 4px var(--acc)}
+.crow{display:flex;gap:8px;align-items:center}
+.crow input[type=color]{width:36px;height:36px;border:0;padding:0;background:none;border-radius:50%}
+#cur{width:36px;height:36px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(0,0,0,.15);flex:none}
+#recent{display:flex;gap:4px;flex-wrap:wrap}
+#recent button{min-width:24px;min-height:24px;width:24px;height:24px;padding:0;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(0,0,0,.12)}
+.lrow{display:flex;align-items:center;gap:2px;border-radius:10px;padding:2px;border:1px solid transparent}
+.lrow.on{background:var(--acc-soft);border-color:color-mix(in srgb,var(--acc) 40%,transparent)}
+.lrow .nm{flex:1;justify-content:flex-start;padding:0 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:500}
+.lrow button{min-width:38px;padding:0}
+.lrow button svg{width:18px;height:18px}
+.lrow .lk{font-size:11px;color:var(--muted);padding-right:4px}
+#layers{display:flex;flex-direction:column;gap:2px}
+.brow{display:flex;gap:4px;flex-wrap:wrap}
+.brow button{flex:1;font-size:13px;padding:0 8px;background:var(--hov)}
+.brow button.on{background:var(--acc)}
+#traceBox{font-size:13px}
+#frames{grid-area:frames;background:var(--panel);border-top:1px solid var(--line);display:flex;align-items:center;gap:6px;padding:6px 10px max(6px,env(safe-area-inset-bottom))}
+#strip{flex:1;display:flex;gap:6px;overflow-x:auto;padding:4px;-webkit-overflow-scrolling:touch}
+#strip button{flex:none;padding:0;border-radius:8px;flex-direction:column;gap:2px;font-size:10px;font-weight:500;color:var(--muted);min-height:0;background:none}
+#strip canvas{width:72px;height:54px;background:#fff;border-radius:6px;display:block;box-shadow:inset 0 0 0 1px var(--line)}
+#strip button.on{background:none;color:var(--acc)}
+#strip button.on canvas{box-shadow:0 0 0 2px var(--acc)}
+#fps{width:90px}
+.fctl{display:flex;gap:4px;align-items:center}
+.fctl label{font-size:11px;color:var(--muted);display:flex;flex-direction:column;align-items:center;font-weight:500;padding:0 6px}
+#bPlay{background:var(--acc);color:#fff;border-radius:50%;width:44px}
+#bOnion.on{background:var(--acc-soft);color:var(--acc)}
+#lesson{grid-area:lesson;background:var(--acc-soft);padding:12px;max-height:58vh;overflow-y:auto;-webkit-overflow-scrolling:touch;border-left:1px solid var(--line);border-bottom:1px solid var(--line)}
+#lesson .lhead{display:flex;align-items:flex-start;gap:6px}#lesson .lhead>div{flex:1}#lMin{min-height:32px;min-width:32px;padding:0;background:var(--panel)}
+#lesson.mini .lbody{display:none}
+#lesson .navrow{position:sticky;bottom:-12px;margin:6px -12px -12px;padding:8px 12px 12px;background:var(--acc-soft)}
+#lesson h3{font-size:16px;color:var(--ink);margin:2px 0 0}
+#lesson .stp{font-size:12px;color:var(--acc);font-weight:600}
+#lesson p{margin:6px 0 10px;font-size:14px;line-height:1.4}
+#lesson .brow button{background:var(--panel)}#lesson .brow button.on{background:var(--acc);color:#fff}
+#toast{position:fixed;left:50%;bottom:110px;transform:translateX(-50%);background:light-dark(#151518,#f2f2f5);color:light-dark(#fff,#151518);padding:9px 16px;border-radius:999px;font-weight:500;font-size:14px;z-index:50;max-width:90vw;text-align:center;pointer-events:none;box-shadow:0 6px 24px rgba(0,0,0,.2)}
+@media(max-aspect-ratio:1/1){
+ #editor{grid-template:"top top" auto "tools stage" minmax(0,1fr) "lesson lesson" auto "side side" auto "frames frames" auto / 64px minmax(0,1fr)}
+ #lesson{max-height:34vh;border-left:0;border-top:1px solid var(--line)}
+ #lesson .refbtn{float:right;width:132px;margin:2px 0 6px 12px}#lesson .refbtn span{font-size:10px}#lesson .brow{clear:both}
+ #side{flex-direction:row;overflow-x:auto;overflow-y:hidden;border-left:0;border-top:1px solid var(--line);max-height:210px;align-items:flex-start}
+ #side>section{flex:none;width:232px}
+ #pname{max-width:24vw}
+}
+@media(max-width:700px){#top .lbl{display:none}}
+body.icons .lbl{display:none!important}
+body.icons #tools button{height:48px}
+#tip{position:fixed;z-index:60;background:light-dark(#151518,#f2f2f5);color:light-dark(#fff,#151518);font-weight:500;font-size:13px;padding:4px 10px;border-radius:8px;pointer-events:none;white-space:nowrap}
+
+/* phones */
+@media(max-width:600px){
+ #editor{grid-template:"top" auto "tools" auto "stage" minmax(0,1fr) "lesson" auto "side" auto "frames" auto / minmax(0,1fr)}
+ #lesson{max-height:40vh}
+ #lesson .refbtn{width:104px}
+ #editor:has(#lesson:not([hidden])) #side{max-height:118px}
+ #top{gap:4px;padding:max(6px,env(safe-area-inset-top)) 6px 6px}
+ #top button{min-width:40px;min-height:40px;padding:0 8px}
+ #pname{font-size:16px;max-width:28vw}#saveState{display:none}
+ #tools{flex-direction:row;overflow-x:auto;overflow-y:hidden;border-right:0;border-bottom:2px solid var(--line);padding:6px;gap:5px}
+ #tools button{width:44px;height:44px;flex:none}#tools #tUndo{height:44px;margin:0}
+ #tools .sz{flex-direction:row;width:auto;gap:4px;flex:none;margin:0 0 0 6px;padding:0 0 0 6px;border-top:0;border-left:1px solid var(--line)}#tools .sz .rot{width:110px;height:32px}#tools .sz input{position:static;transform:none;width:110px}#dot{width:32px;height:32px}
+ #stage{padding:6px}
+ #side{max-height:200px;padding:6px;gap:8px}
+ #side>section{width:auto}#side>section:first-child{flex:none}
+ #swatches{grid-template-columns:none;grid-template-rows:repeat(2,34px);grid-auto-flow:column;grid-auto-columns:34px}
+ #side>section:not(#lesson){width:auto}
+ #side>section:nth-of-type(3),#side>section:nth-of-type(4){width:200px}
+ #lesson p{font-size:14px}#wheel{max-width:120px}
+ #frames{gap:4px;padding:6px 6px max(6px,env(safe-area-inset-bottom))}
+ #frames button{min-width:40px;min-height:40px;padding:0 6px}
+ #strip canvas{width:52px;height:39px}#bPlay{width:40px}#fps{width:60px}
+}
+@media(max-height:500px) and (min-width:601px){
+ #editor{grid-template-columns:60px minmax(0,1fr) 280px}#lesson{max-height:none}#lesson .refbtn{float:right;width:92px;margin:2px 0 6px 10px}#lesson .refbtn span{display:none}
+ #top{padding:4px 8px}#top button{min-height:38px}
+ #tools{padding:4px}#tools button{width:48px;height:40px}#tools #tUndo{height:40px}
+ #side{padding:6px;gap:8px}#swatches{gap:3px}
+ #frames{padding:4px 8px max(4px,env(safe-area-inset-bottom))}#frames button{min-height:38px}#strip canvas{width:48px;height:36px}
+ #stage{padding:6px}
+}
+
+#lesson{display:flex;flex-direction:column;gap:6px}
+#lText p{margin:0 0 8px}#lText p.tip{color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:8px}
+.refbtn{padding:0;position:relative;display:block;width:100%;border-radius:8px;overflow:hidden;background:#fff;min-height:0}
+.refbtn img{width:100%;display:block;aspect-ratio:4/3;object-fit:cover}
+.refbtn span{position:absolute;left:6px;bottom:6px;background:rgba(0,0,0,.6);color:#fff;font-size:11px;padding:2px 8px;border-radius:999px}
+.lcols{display:flex;gap:6px;flex-wrap:wrap}.lcols button{min-width:28px;min-height:28px;width:28px;height:28px;padding:0;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(0,0,0,.15)}
+#lessonList{margin-top:6px;display:block!important}.trkGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}.trk{font-size:13px;color:var(--muted);margin:18px 0 8px}
+.ideaBtn{width:100%;flex-direction:column;align-items:flex-start!important;padding:14px!important;background:var(--acc-soft)!important;gap:2px}.ideaBtn small{color:var(--muted);font-weight:400}
+#idCats{margin:6px 0 12px}#idCard{background:var(--acc-soft);border-radius:14px;padding:18px}#idText{font-size:22px;font-weight:650;line-height:1.25;margin:0}#idTwist{margin:8px 0 0;color:var(--muted)}#idCols{display:flex;gap:6px;margin-top:12px}#idCols span{width:32px;height:32px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(0,0,0,.12)}#idSet{font-size:12px;color:var(--muted);margin-top:4px}
+#lessonList .trkGrid button{flex-direction:column;align-items:flex-start;text-align:left;padding:0 0 12px;gap:4px;border-radius:12px;background:var(--hov);overflow:hidden;min-height:0}
+#lessonList .trkGrid img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block;background:#ddd;margin-bottom:6px}
+#lessonList b,#lessonList small{padding:0 12px}
+#ciSkills{margin:6px 0;padding-left:20px;line-height:1.7}
+
+/* modals */
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.4);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);display:grid;place-items:center;z-index:40;padding:16px}
+.box{background:var(--panel);border-radius:18px;padding:22px;width:min(720px,100%);max-height:calc(100dvh - 32px);overflow-y:auto;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+.box h2{font-size:22px;margin-bottom:6px}.box>p{color:var(--muted)}
+.box p{margin:6px 0}
+.box .brow{margin-top:12px}
+#cpPrev{width:100%;aspect-ratio:4/3;background:#fff;border-radius:10px;display:block;border:1px solid var(--line)}
+.sl{display:grid;grid-template-columns:8em minmax(0,1fr);align-items:center;gap:8px;font-weight:500;font-size:14px}
+#lessonList{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;margin-top:10px}
+#lessonList button{flex-direction:column;align-items:flex-start;text-align:left;padding:14px;min-height:110px;gap:2px;border-radius:12px;background:var(--hov)}
+#lessonList button svg{width:56px;height:42px;color:var(--acc);margin-bottom:6px}
+#lessonList small{font-weight:400;color:var(--muted)}#lessonList b{font-weight:600}
+#exMedia img,#exMedia video{width:100%;border-radius:10px;background:#fff;border:1px solid var(--line);display:block;-webkit-touch-callout:default;-webkit-user-select:auto;user-select:auto}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</style>
+</head>
+<body>
+
+<section id="home" class="screen">
+ <div class="wrap">
+  <div class="hero">
+   <div>
+    <h1>Doodle Den</h1>
+    <p>Sketch, ink, color and animate with Apple Pencil. Your work is saved on this device.</p>
+    <div id="storeWarn" hidden>This browser isn't letting the app save here, so use Share inside a drawing to keep your work.</div>
+   </div>
+  </div>
+  <div class="acts">
+   <button class="act" id="newDraw"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l4-1L19 8l-3-3L5 16z"/><path d="M14 7l3 3"/></svg></i><b>New canvas</b><span>Layers, brushes and a frame-by-frame timeline.</span></button>
+   <button class="act" id="newPhoto"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.5"/></svg></i><b>Photo to line art</b><span>Turn a photo into clean outlines to color or ink.</span></button>
+   <button class="act" id="newLesson"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="6"/><ellipse cx="9" cy="5" rx="2" ry="4"/><ellipse cx="15" cy="5" rx="2" ry="4"/></svg></i><b>Courses</b><span>Animation, lettering, character design and painting, step by step.</span></button>
+   <button class="act" id="newIdea"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 00-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0012 3z"/></svg></i><b>Idea generator</b><span>Stuck? Spin for a prompt and a color palette.</span></button>
+  </div>
+  <div class="sect"><h2>Recent</h2></div>
+  <div id="gallery"></div>
+  <p class="note">Tip: in Safari, tap the Share icon and choose Add to Home Screen to install Doodle Den like an app. It works offline too. Drawings are kept in this browser on this iPad.</p>
+ </div>
+</section>
+
+<section id="editor" class="screen" hidden>
+ <header id="top">
+  <button id="bHome" aria-label="Home" data-tip="Home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg><span class="lbl">Home</span></button>
+  <button id="pname" title="Rename">Drawing</button>
+  <span id="saveState"></span>
+  <span class="grow"></span>
+  <button id="bUndo" class="undo" aria-label="Undo" data-tip="Undo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4L4 9l5 5"/><path d="M4 9h10a6 6 0 010 12h-4"/></svg><span class="lbl">Undo</span></button>
+  <button id="bRedo" aria-label="Redo" data-tip="Redo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4l5 5-5 5"/><path d="M20 9H10a6 6 0 000 12h4"/></svg><span class="lbl">Redo</span></button>
+  <button id="bLearn" aria-label="Learn" data-tip="Learn to draw"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 6l8-3 8 3-8 3z"/><path d="M7 8v5c3 2 7 2 10 0V8"/></svg><span class="lbl">Learn</span></button>
+  <button id="bExport" aria-label="Share" data-tip="Share"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 13v7h14v-7"/></svg><span class="lbl">Share</span></button>
+  <button id="bMore" aria-label="Settings" data-tip="Settings"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>
+ </header>
+ <nav id="tools"></nav>
+ <main id="stage">
+  <div id="paper"><canvas id="view" width="1200" height="900"></canvas><canvas id="guide" width="1200" height="900"></canvas></div>
+</main>
+<section id="lesson" hidden>
+   <div class="lhead"><div><div class="stp" id="lStep"></div><h3 id="lTitle"></h3></div><button id="lMin" aria-label="Collapse steps">–</button></div>
+   <div class="lbody">
+   <button id="lRef" class="refbtn" aria-label="View reference"><img id="lRefImg" alt=""><span>Reference</span></button>
+   <div id="lText"></div>
+   <div id="lCols" class="lcols"></div>
+   </div>
+   <div class="brow lbody"><button id="lUse">Use step settings</button><button id="lAct" class="on" hidden></button></div>
+   <div class="brow navrow"><button id="lBack">Back</button><button id="lNext" class="on">Next</button></div>
+  </section>
+ <aside id="side">
+
+  <section>
+   <h3>Colors</h3>
+   <div id="palTabs" class="tabs"></div>
+   <div id="wheelBox" hidden><canvas id="wheel" width="240" height="240" aria-label="Color wheel"></canvas><div class="sl" style="grid-template-columns:6.5em 1fr;margin-top:4px">Brightness<input type="range" id="wv" min="0" max="100" value="100"></div></div>
+   <div id="swatches"></div>
+   <div class="crow" style="margin-top:8px"><span id="cur"></span><input type="color" id="picker" aria-label="Pick any color"><div id="recent"></div></div>
+   <div class="sl" style="grid-template-columns:5em 1fr;margin-top:6px;font-size:14px">See-through<input type="range" id="opac" min="10" max="100" value="100"></div>
+  </section>
+  <section>
+   <h3>Layers</h3>
+   <div id="layers"></div>
+   <div class="brow" style="margin-top:6px"><button id="lyAdd">+ Layer</button><button id="lyUp" aria-label="Move layer up">▲</button><button id="lyDn" aria-label="Move layer down">▼</button><button id="lyDel" aria-label="Delete layer">✕</button></div>
+   <div class="brow" style="margin-top:6px"><button id="lyClear">Clear layer</button></div>
+  </section>
+  <section>
+   <h3>Trace a photo</h3>
+   <div id="traceBox">
+    <div class="brow"><button id="trAdd">Add photo</button><button id="trEye" hidden>Hide</button><button id="trDel" hidden aria-label="Remove photo">✕</button></div>
+    <div class="sl" id="trOp" hidden style="grid-template-columns:4em 1fr;margin-top:4px">Fade<input type="range" id="trOpac" min="5" max="90" value="35"></div>
+   </div>
+  </section>
+ </aside>
+ <footer id="frames">
+  <div class="fctl">
+   <button id="bPlay" class="on" aria-label="Play" data-tip="Play / Stop"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4l13 8-13 8z"/></svg></button>
+   <label>Speed<input type="range" id="fps" min="1" max="24" value="8"></label>
+   <button id="bOnion" class="on" aria-label="Onion skin" data-tip="Onion skin: see the frame before"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="12" r="6" opacity=".45"/><circle cx="15" cy="12" r="6"/></svg><span class="lbl">Onion</span></button>
+  </div>
+  <div id="strip"></div>
+  <div class="fctl">
+   <button id="fAdd" aria-label="New frame" data-tip="New blank frame"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M12 9v6M9 12h6"/></svg><span class="lbl">Frame</span></button>
+   <button id="fDup" aria-label="Copy frame" data-tip="Copy this frame"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="13" height="11" rx="2"/><path d="M4 15V6a2 2 0 012-2h10"/></svg><span class="lbl">Copy</span></button>
+   <button id="fDel" aria-label="Delete frame" data-tip="Delete this frame"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/></svg></button>
+  </div>
+ </footer>
+</section>
+
+<div class="modal" id="mPhoto" hidden>
+ <div class="box">
+  <h2>Photo to line art</h2>
+  <p>Take a picture or choose one. Then slide until the lines look right.</p>
+  <div class="brow"><button id="phCam" class="on">Take a photo</button><button id="phPick">Choose a photo</button></div>
+  <div id="phWork" hidden>
+   <div class="brow" id="phStyle" style="margin-top:12px"><button data-st="clean" class="on">Clean outlines</button><button data-st="bold">Bold cartoon</button></div>
+   <canvas id="cpPrev" width="1200" height="900" style="margin-top:12px"></canvas>
+   <div class="sl" style="margin-top:10px">More lines<input type="range" id="cpDetail" min="1" max="10" value="4"></div>
+   <div class="sl">Thicker lines<input type="range" id="cpThick" min="1" max="5" value="2"></div>
+   <div class="sl">Clean up dots<input type="range" id="cpClean" min="0" max="10" value="4"></div>
+   <p id="cpBusy" style="color:var(--muted)"></p>
+  </div>
+  <div class="brow"><button id="phCancel">Cancel</button><button id="phGo" class="on" disabled>Make coloring page</button></div>
+  <input type="file" id="fCam" accept="image/*" capture="environment" hidden>
+  <input type="file" id="fPick" accept="image/*" hidden>
+  <input type="file" id="fTrace" accept="image/*" hidden>
+ </div>
+</div>
+
+<div class="modal" id="mLessons" hidden>
+ <div class="box" style="width:min(900px,100%)">
+  <h2 id="lsHead">Courses</h2>
+  <div id="lessonList"></div>
+  <div id="courseIntro" hidden>
+   <h2 id="ciName"></h2>
+   <p id="ciBlurb"></p>
+   <div class="brow" style="margin:10px 0"><button id="ciStart" class="on">Start course</button></div>
+   <img id="ciImg" alt="Reference for this course" style="width:100%;border-radius:10px;display:block;margin:8px 0 14px">
+   <h3 style="font-size:13px;color:var(--muted);margin-top:14px">What you'll learn</h3>
+   <ul id="ciSkills"></ul>
+   <p id="ciMeta" style="color:var(--muted);font-size:13px"></p>
+   <div class="brow"><button id="ciBack">All courses</button></div>
+  </div>
+  <div class="brow"><button id="lsClose">Close</button></div>
+ </div>
+</div>
+
+<div class="modal" id="mIdea" hidden>
+ <div class="box" style="width:min(560px,100%)">
+  <h2>Idea generator</h2>
+  <div class="tabs" id="idCats"></div>
+  <div id="idCard"><p id="idText"></p><p id="idTwist"></p><div id="idCols"></div><div id="idSet"></div></div>
+  <div class="brow"><button id="idClose">Close</button><button id="idSpin">Spin again</button><button id="idGo" class="on">Start drawing</button></div>
+ </div>
+</div>
+
+<div class="modal" id="mRef" hidden>
+ <div class="box" style="width:min(1100px,100%)">
+  <img id="refBig" alt="Reference" style="width:100%;border-radius:10px;display:block">
+  <div class="brow"><button id="refClose" class="on">Close</button></div>
+ </div>
+</div>
+
+<div class="modal" id="mExport" hidden>
+ <div class="box">
+  <h2>Send your art</h2>
+  <div class="brow" id="exKind"><button id="exPic" class="on">This picture</button><button id="exGif">Moving cartoon</button><button id="exStrip">All frames</button></div>
+  <p id="exHow" style="background:#13a86b;color:#fff;border-radius:14px;padding:10px 14px;font-weight:700;margin-top:12px">To send it: tap the pink Send button and confirm. The iPad share menu opens, so pick Messages, Mail or Messenger. You can also press and hold the picture and tap Share.</p>
+  <p id="exMsg" style="color:var(--muted)"></p>
+  <div id="exMedia"></div>
+  <div class="brow"><button id="exClose">Close</button><button id="exShare" class="on" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 13v7h14v-7"/></svg>Send</button><button id="exCopy">Copy picture</button><button id="exSave" hidden>Save a copy</button></div>
+ </div>
+</div>
+
+<div class="modal" id="mAsk" hidden>
+ <div class="box" style="width:min(420px,100%)">
+  <h2 id="askT"></h2>
+  <p id="askP"></p>
+  <input id="askIn" hidden style="width:100%;font-size:18px;padding:10px;border-radius:12px;border:2px solid var(--line);background:var(--btn)">
+  <div class="brow"><button id="askNo">Cancel</button><button id="askYes" class="on">OK</button></div>
+ </div>
+</div>
+
+<div class="modal" id="mMore" hidden>
+ <div class="box" style="width:min(460px,100%)">
+  <h2>Settings</h2>
+  <div class="brow"><button id="setFinger">Fingers draw: on</button></div>
+  <div class="brow"><button id="setNames">Button names: on press</button></div>
+  <p class="note">When an Apple Pencil is used, fingers stop drawing so your hand can rest on the screen. Tap with two fingers anywhere on the page to undo.</p>
+  <div class="brow"><button id="moreClose" class="on">Done</button></div>
+ </div>
+</div>
+
+<div id="toast" hidden></div>
+<div id="tip" hidden></div>
+
+<script>
+{
+const W=1200,H=900;
+const $=s=>document.querySelector(s);
+const mk=(w=W,h=H)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
+const uid=()=>Math.random().toString(36).slice(2,10);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let toastT;
+function toast(t){const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>e.hidden=true,2600)}
+
+/* ---------- storage (IndexedDB on this device) ---------- */
+let idb=null;
+function openDB(){return new Promise(res=>{try{const r=indexedDB.open('doodle-den',1);r.onupgradeneeded=()=>{const d=r.result;d.createObjectStore('projects',{keyPath:'id'});d.createObjectStore('images')};r.onsuccess=()=>res(r.result);r.onerror=()=>res(null);r.onblocked=()=>res(null)}catch(e){res(null)}})}
+function tx(store,mode,fn){return new Promise((res,rej)=>{try{const t=idb.transaction(store,mode);const s=t.objectStore(store);let out;const r=fn(s);if(r)r.onsuccess=()=>{out=r.result};t.oncomplete=()=>res(out);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error)}catch(e){rej(e)}})}
+const dbAll=()=>tx('projects','readonly',s=>s.getAll());
+const dbGet=(st,k)=>tx(st,'readonly',s=>s.get(k));
+const dbPut=(st,v,k)=>tx(st,'readwrite',s=>k===undefined?s.put(v):s.put(v,k));
+const dbDel=(st,k)=>tx(st,'readwrite',s=>s.delete(k));
+const toBuf=c=>new Promise(r=>c.toBlob(b=>b?b.arrayBuffer().then(r):r(null),'image/png'));
+async function bufToCanvas(buf){const c=mk();if(!buf)return c;const b=new Blob([buf],{type:'image/png'});try{const bm=await createImageBitmap(b);c.getContext('2d').drawImage(bm,0,0)}catch(e){const im=await loadImg(URL.createObjectURL(b));c.getContext('2d').drawImage(im,0,0)}return c}
+function loadImg(src){return new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=src})}
+
+/* ---------- project state ---------- */
+let P=null,fi=0,lid=null;
+let dirty=new Set(),dead=new Set(),saveT=null,metaDirty=false;
+const frame=()=>P.frames[fi];
+const layer=()=>P.layers.find(l=>l.id===lid);
+function getCv(f,id,make){let c=f.cv[id];if(!c&&make){c=mk();f.cv[id]=c}return c}
+function key(f,l){return P.id+'|'+f.id+'|'+l}
+function markDirty(f,l){dirty.add(key(f,l));schedSave()}
+function touchMeta(){metaDirty=true;schedSave()}
+function schedSave(){if(!idb)return;$('#saveState').textContent='Saving…';clearTimeout(saveT);saveT=setTimeout(saveNow,1200)}
+async function saveNow(){
+ clearTimeout(saveT);if(!idb||!P)return;
+ const keys=[...dirty];dirty.clear();const gone=[...dead];dead.clear();
+ try{
+  for(const k of keys){const [,fid,l]=k.split('|');const f=P.frames.find(x=>x.id===fid);const c=f&&f.cv[l];
+   if(l==='trace'){const t=P.trace;if(t&&t.cv)await dbPut('images',await toBuf(t.cv),P.id+'|trace');else await dbDel('images',P.id+'|trace');continue}
+   if(c)await dbPut('images',await toBuf(c),k);else await dbDel('images',k)}
+  for(const k of gone)await dbDel('images',k);
+  const th=mk(240,180);const tc=th.getContext('2d');tc.fillStyle='#fff';tc.fillRect(0,0,240,180);tc.drawImage(flat(P.frames[0]),0,0,240,180);
+  await dbPut('projects',{id:P.id,name:P.name,kind:P.kind,fps:P.fps,layers:P.layers,frames:P.frames.map(f=>f.id),trace:P.trace?{opacity:P.trace.opacity,visible:P.trace.visible,has:!!P.trace.cv}:null,lesson:P.lesson,updated:Date.now(),created:P.created,thumb:th.toDataURL('image/jpeg',.7)});
+  metaDirty=false;$('#saveState').textContent='Saved';
+ }catch(e){$('#saveState').textContent='Not saved';console.error(e)}
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&P&&(dirty.size||metaDirty||dead.size))saveNow()});
+
+function newProject(kind,name){
+ const l1={id:uid(),name:'Color',visible:true,locked:false},l2={id:uid(),name:'Lines',visible:true,locked:false};
+ const p={id:uid(),name,kind,fps:8,layers:[l1,l2],frames:[{id:uid(),cv:{}}],trace:null,lesson:null,created:Date.now()};
+ return p;
+}
+async function loadProject(id){
+ const m=await dbGet('projects',id);if(!m)return null;
+ const p={id:m.id,name:m.name,kind:m.kind,fps:m.fps||8,layers:m.layers,frames:[],trace:null,lesson:m.lesson||null,created:m.created};
+ const keys=await tx('images','readonly',s=>s.getAllKeys(IDBKeyRange.bound(id+'|',id+'|￿')));const have=new Set(keys||[]);
+ for(const fid of m.frames){const f={id:fid,cv:{}};for(const l of m.layers){const k=id+'|'+fid+'|'+l.id;if(have.has(k))f.cv[l.id]=await bufToCanvas(await dbGet('images',k))}p.frames.push(f)}
+ if(m.trace&&m.trace.has&&have.has(id+'|trace'))p.trace={cv:await bufToCanvas(await dbGet('images',id+'|trace')),opacity:m.trace.opacity,visible:m.trace.visible};
+ if(!p.frames.length)p.frames.push({id:uid(),cv:{}});
+ return p;
+}
+async function deleteProject(id){const keys=await tx('images','readonly',s=>s.getAllKeys(IDBKeyRange.bound(id+'|',id+'|￿')));for(const k of keys||[])await dbDel('images',k);await dbDel('projects',id)}
+
+/* ---------- home ---------- */
+async function showHome(){$('#tip').hidden=true;
+ if(P){stopPlay();await saveNow();P=null}
+ $('#editor').hidden=true;$('#home').hidden=false;
+ const g=$('#gallery');
+ if(!idb){g.innerHTML='<div class="empty">Saving isn\'t available in this browser, so drawings last until you leave them.</div>';return}
+ let list=[];try{list=await dbAll()}catch(e){}
+ list.sort((a,b)=>b.updated-a.updated);
+ if(!list.length){g.innerHTML='<div class="empty">No drawings yet. Start one above and it will show up here.</div>';return}
+ g.innerHTML=list.map(p=>`<div class="card"><button class="open" data-id="${esc(p.id)}" aria-label="Open ${esc(p.name)}"><img alt="" src="${esc(p.thumb||'')}"></button><div class="meta"><div><b>${esc(p.name)}</b><small>${esc(new Date(p.updated).toLocaleDateString(undefined,{month:'short',day:'numeric'}))} · ${p.frames.length} frame${p.frames.length>1?'s':''}</small></div><button data-del="${esc(p.id)}" aria-label="Delete ${esc(p.name)}">✕</button></div></div>`).join('');
+}
+$('#gallery').addEventListener('click',async e=>{
+ const o=e.target.closest('[data-id]'),d=e.target.closest('[data-del]');
+ if(o){const p=await loadProject(o.dataset.id);if(p)openEditor(p)}
+ if(d&&await ask('Delete this drawing?','It will be gone from this iPad for good.','Delete')){await deleteProject(d.dataset.del);showHome()}
+});
+$('#newDraw').onclick=()=>{const p=newProject('draw','Drawing '+new Date().toLocaleDateString(undefined,{month:'short',day:'numeric'}));p.layers[0].name='Layer 1';p.layers[1].name='Layer 2';openEditor(p);touchMeta()};
+$('#newPhoto').onclick=()=>openPhoto();
+$('#newLesson').onclick=()=>openLessons();$('#newIdea').onclick=()=>openIdeas();
+
+/* ---------- dialogs ---------- */
+function ask(t,p,yes,input){return new Promise(res=>{$('#askT').textContent=t;$('#askP').textContent=p||'';$('#askYes').textContent=yes||'OK';const inp=$('#askIn');inp.hidden=input===undefined;if(input!==undefined)inp.value=input;$('#mAsk').hidden=false;if(input!==undefined)setTimeout(()=>inp.focus(),50);
+ const done=v=>{$('#mAsk').hidden=true;$('#askYes').onclick=$('#askNo').onclick=null;res(v)};
+ $('#askYes').onclick=()=>done(input!==undefined?inp.value:true);$('#askNo').onclick=()=>done(input!==undefined?null:false)})}
+$('#askIn').addEventListener('keydown',e=>{if(e.key==='Enter')$('#askYes').click()});
+
+/* ---------- editor ---------- */
+const view=$('#view'),vctx=view.getContext('2d');
+const guide=$('#guide'),gctx=guide.getContext('2d');
+const strokeCv=mk(),sctx=strokeCv.getContext('2d');
+const tmp=mk(),tctx=tmp.getContext('2d',{willReadFrequently:true});
+const onionCv=mk(),octx=onionCv.getContext('2d');const tmp2=mk(),t2=tmp2.getContext('2d');
+let onionOK=false,onion=true,playing=false,playT=null,playI=0;
+let tool='pen',color='#151518',size=8,alpha=1,prevTool='pen';
+let stroke=null,pencilSeen=false,fingerDraw=true,twoTap=null;const touches=new Map();
+const undos=[],redos=[];
+
+const TOOLS=[
+ ['pen','Pen','<path d="M4 20l4-1L19 8l-3-3L5 16z"/>'],
+ ['nib','Calligraphy','<path d="M5 19L16 8"/><path d="M13 5l6 6-3 1.5L11.5 8z"/><path d="M4 20l1.5-1"/>'],
+ ['marker','Marker','<path d="M6 18l2-6 8-8 4 4-8 8z"/><path d="M4 21h8"/>'],
+ ['crayon','Crayon','<path d="M5 19l3-1 11-11-2-2L6 16z" stroke-dasharray="2 2"/><path d="M15 5l4 4"/>'],
+ ['soft','Airbrush','<circle cx="12" cy="12" r="7.5" stroke-dasharray="1.2 2.6"/><circle cx="12" cy="12" r="3"/>'],
+ ['fill','Fill','<path d="M5 12l7-7 7 7-7 7z"/><path d="M19 15c0 2 1 3 1 4a1 1 0 01-2 0c0-1 1-2 1-4z"/>'],
+ ['eraser','Eraser','<path d="M8 20l-4-4 10-10 6 6-8 8z"/><path d="M8 20h12"/>'],
+ ['pick','Pick','<path d="M14 4l6 6-3 3-6-6z"/><path d="M12 9l-7 7v3h3l7-7"/>'],
+];
+$('#tools').innerHTML=TOOLS.map(t=>`<button data-tool="${t[0]}" aria-label="${t[1]}" data-tip="${t[1]}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${t[2]}</svg><span class="lbl">${t[1]}</span></button>`).join('')+'<button id="tUndo" class="undo" aria-label="Undo" data-tip="Undo"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M9 4L4 9l5 5\"/><path d=\"M4 9h10a6 6 0 010 12h-4\"/></svg><span class="lbl">Undo</span></button><div class="sz">Size<div id="dot"><span></span></div><div class="rot"><input type="range" id="size" min="1" max="80" value="8" aria-label="Brush size"></div></div>';
+$('#tools').addEventListener('click',e=>{const b=e.target.closest('[data-tool]');if(b)setTool(b.dataset.tool)});
+function setTool(t){if(t==='pick'&&tool!=='pick')prevTool=tool;tool=t;document.querySelectorAll('[data-tool]').forEach(b=>b.classList.toggle('on',b.dataset.tool===t))}
+$('#size').oninput=e=>{size=+e.target.value;showDot()};
+function showDot(){const s=$('#dot span');const d=Math.max(3,Math.min(44,size*.55));s.style.width=s.style.height=d+'px';s.style.background=color}
+
+const SETS={
+ Basic:['#151518','#5b5b5b','#a3a3a3','#ffffff','#7a4a22','#c98a4b','#ff3b30','#ff7a1a','#ffcc00','#fff27a','#7ed957','#13a86b','#0d6b45','#3ec7ff','#2b59ff','#1b2f8f','#8c52ff','#d45cff','#ff4f79','#ffb3c7','#ffd9b3','#f2c29b','#8f5a3c','#4a2c1d'],
+ Pastel:['#ffd1dc','#ffb3ba','#f3b0c3','#fec8d8','#ffdfba','#ffdac1','#ffccb6','#ffe5b4','#ffffba','#f6eac2','#e2f0cb','#baffc9','#b5ead7','#cce2cb','#a2e1db','#d4f0f0','#bae1ff','#dfe7fd','#c7ceea','#c9c9ff','#e0bbe4','#d5aaff','#f9f1f0','#fbe7c6'],
+ Rich:['#4a0e0e','#7b1e3a','#9b111e','#c0392b','#e25822','#cc5500','#b8860b','#d4a017','#2e4600','#0b6623','#046307','#00695c','#00827f','#0f52ba','#1c39bb','#120a8f','#1b1b3a','#4b0082','#5d3fd3','#7d1d7d','#8e4585','#702963','#c71585','#36454f'],
+ Earth:['#3e2723','#5d4037','#6b4226','#795548','#8d6e63','#a1887f','#a0522d','#b7410e','#cd853f','#e2725b','#c19a6b','#deb887','#c2b280','#e8d8c3','#f5deb3','#d7ccc8','#556b2f','#6b8e23','#808000','#8f9779','#4f5d2f','#2f4f4f','#708090','#5f6b6d'],
+ Skin:['#fae7d0','#ffe0bd','#ffdbac','#f6d0b1','#f3cfb3','#ffcba4','#ffd1a4','#f1c27d','#eac086','#e7b08b','#e6b89c','#e0ac69','#d49e7c','#d1a37a','#c68642','#ba7f5c','#b07d56','#9c6644','#8d5524','#7f4f2f','#7b4b2a','#603b22','#5c3317','#4a2511'],
+ Grays:Array.from({length:24},(_,i)=>'#'+Math.round(i*255/23).toString(16).padStart(2,'0').repeat(3))};
+const PAL=SETS.Basic;let palSet='Basic';try{palSet=localStorage.getItem('dd-pal')||'Basic'}catch(_){}
+function renderPal(){$('#palTabs').innerHTML=['Wheel',...Object.keys(SETS)].map(k=>`<button data-set="${k}" class="${k===palSet?'on':''}">${k}</button>`).join('');
+ $('#wheelBox').hidden=palSet!=='Wheel';$('#swatches').hidden=palSet==='Wheel';
+ if(palSet==='Wheel'){syncWheel();if(wv<.3){wv=1;$('#wv').value=100}drawWheel()}else $('#swatches').innerHTML=SETS[palSet].map(c=>`<button data-c="${c}" style="background:${c}" aria-label="Color ${c}" class="${c===color?'on':''}"></button>`).join('')}
+$('#palTabs').addEventListener('click',e=>{const b=e.target.closest('[data-set]');if(!b)return;palSet=b.dataset.set;try{localStorage.setItem('dd-pal',palSet)}catch(_){}renderPal()});
+function hsv2rgb(h,s,v){const f=n=>{const k=(n+h/60)%6;return v-v*s*Math.max(0,Math.min(k,4-k,1))};return[f(5),f(3),f(1)].map(x=>Math.round(x*255))}
+function rgb2hsv(r,g,b){r/=255;g/=255;b/=255;const mx=Math.max(r,g,b),mn=Math.min(r,g,b),d=mx-mn;let h=0;if(d){h=mx===r?((g-b)/d)%6:mx===g?(b-r)/d+2:(r-g)/d+4;h*=60;if(h<0)h+=360}return[h,mx?d/mx:0,mx]}
+const toHex=a=>'#'+a.map(v=>v.toString(16).padStart(2,'0')).join('');
+let wh=0,ws=0,wv=1;const wheel=$('#wheel'),wx=wheel.getContext('2d');
+function syncWheel(){if(!/^#[0-9a-f]{6}$/i.test(color))return;[wh,ws,wv]=rgb2hsv(...hexRGB(color));$('#wv').value=Math.round(wv*100)}
+function drawWheel(){const S=wheel.width,Rr=S/2,im=wx.createImageData(S,S);for(let y=0;y<S;y++)for(let x=0;x<S;x++){const dx=x-Rr+.5,dy=y-Rr+.5,r=Math.hypot(dx,dy)/Rr;const j=(y*S+x)*4;if(r>1)continue;let h=Math.atan2(dy,dx)*180/Math.PI;if(h<0)h+=360;const c=hsv2rgb(h,r,wv);im.data[j]=c[0];im.data[j+1]=c[1];im.data[j+2]=c[2];im.data[j+3]=r>.985?Math.round((1-r)/.015*255):255}
+ wx.putImageData(im,0,0);const a=wh*Math.PI/180,mx=Rr+Math.cos(a)*ws*Rr,my=Rr+Math.sin(a)*ws*Rr;wx.lineWidth=3;wx.strokeStyle='#fff';wx.beginPath();wx.arc(mx,my,9,0,7);wx.stroke();wx.lineWidth=1.5;wx.strokeStyle='#000';wx.beginPath();wx.arc(mx,my,11,0,7);wx.stroke()}
+function wheelPick(e,fin){const r=wheel.getBoundingClientRect(),S=wheel.width,x=(e.clientX-r.left)*S/r.width-S/2,y=(e.clientY-r.top)*S/r.height-S/2;let h=Math.atan2(y,x)*180/Math.PI;if(h<0)h+=360;wh=h;ws=Math.min(1,Math.hypot(x,y)/(S/2));setColor(toHex(hsv2rgb(wh,ws,wv)),!fin,true);drawWheel()}
+let wDrag=false;wheel.addEventListener('pointerdown',e=>{wDrag=true;try{wheel.setPointerCapture(e.pointerId)}catch(_){}wheelPick(e)});wheel.addEventListener('pointermove',e=>{if(wDrag)wheelPick(e)});wheel.addEventListener('pointerup',e=>{if(wDrag){wDrag=false;wheelPick(e,true)}});
+$('#wv').oninput=e=>{wv=+e.target.value/100;setColor(toHex(hsv2rgb(wh,ws,wv)),true,true);drawWheel()};
+$('#swatches').innerHTML=PAL.map(c=>`<button data-c="${c}" style="background:${c}" aria-label="Color ${c}"></button>`).join('');
+$('#swatches').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(b)setColor(b.dataset.c)});
+$('#picker').oninput=e=>setColor(e.target.value);
+let recent=[];
+function setColor(c,noRecent,fromWheel){if(!fromWheel&&palSet==='Wheel'){color=c;syncWheel();drawWheel()}color=c;$('#cur').style.background=c;$('#picker').value=c.length===7?c:'#000000';document.querySelectorAll('#swatches button').forEach(b=>b.classList.toggle('on',b.dataset.c===c));
+ if(!noRecent&&!(SETS[palSet]||[]).includes(c)){recent=[c,...recent.filter(x=>x!==c)].slice(0,6);$('#recent').innerHTML=recent.map(x=>`<button data-c="${x}" style="background:${x}" aria-label="Color ${x}"></button>`).join('')}
+ if(tool==='eraser'||tool==='pick')setTool(tool==='pick'?prevTool:'pen');showDot()}
+$('#recent').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(b)setColor(b.dataset.c,true)});
+$('#opac').oninput=e=>alpha=+e.target.value/100;
+
+function fit(){const st=$('#stage');const w=st.clientWidth-24,h=st.clientHeight-24;const s=Math.min(w/W,h/H);const pp=$('#paper');pp.style.width=Math.floor(W*s)+'px';pp.style.height=Math.floor(H*s)+'px'}
+const ro=new ResizeObserver(fit);ro.observe($('#stage'));
+
+function openEditor(p){
+ P=p;fi=0;lid=p.layers[p.layers.length-1].id;undos.length=redos.length=0;dirty.clear();dead.clear();
+ if(p.kind==='color'){lid=p.layers[0].id;setTool('fill')}else setTool('pen');
+ $('#home').hidden=true;$('#editor').hidden=false;$('#pname').textContent=p.name;$('#fps').value=p.fps;$('#saveState').textContent=idb?'Saved':'Not saving';
+ onionOK=false;fit();renderLayers();renderFrames();renderTrace();updUndo();showLesson();req();
+}
+$('#bHome').onclick=()=>showHome();
+$('#pname').onclick=async()=>{const n=await ask('Name your drawing','','Save',P.name);if(n&&n.trim()){P.name=n.trim().slice(0,40);$('#pname').textContent=P.name;touchMeta()}};
+
+/* render */
+let rq=false;
+function req(){if(!rq){rq=true;requestAnimationFrame(()=>{rq=false;render()})}}
+function applyStroke(ctx,s){ctx.save();ctx.globalAlpha=s.alpha;ctx.globalCompositeOperation=s.erase?'destination-out':'source-over';ctx.drawImage(strokeCv,0,0);ctx.restore()}
+function drawFrame(ctx,f,live){for(const L of P.layers){if(!L.visible)continue;const c=f.cv[L.id];
+ if(live&&live.lid===L.id&&live.f===f){tctx.clearRect(0,0,W,H);if(c)tctx.drawImage(c,0,0);applyStroke(tctx,live);ctx.drawImage(tmp,0,0)}else if(c)ctx.drawImage(c,0,0)}}
+function flat(f){t2.clearRect(0,0,W,H);drawFrame(t2,f);return tmp2}
+function buildOnion(){octx.clearRect(0,0,W,H);
+ for(const [i,col,a] of [[fi-1,'#ff2d6b',.32],[fi+1,'#2b8cff',.16]]){if(i<0||i>=P.frames.length)continue;
+  t2.clearRect(0,0,W,H);drawFrame(t2,P.frames[i]);t2.globalCompositeOperation='source-atop';t2.fillStyle=col;t2.fillRect(0,0,W,H);t2.globalCompositeOperation='source-over';octx.globalAlpha=a;octx.drawImage(tmp2,0,0);octx.globalAlpha=1}
+ onionOK=true}
+function render(){if(!P)return;vctx.fillStyle='#fff';vctx.fillRect(0,0,W,H);
+ if(P.trace&&P.trace.visible&&!playing){vctx.globalAlpha=P.trace.opacity;vctx.drawImage(P.trace.cv,0,0);vctx.globalAlpha=1}
+ if(onion&&!playing&&P.frames.length>1){if(!onionOK)buildOnion();vctx.drawImage(onionCv,0,0)}
+ drawFrame(vctx,frame(),stroke&&stroke.drawn?stroke:null);
+ drawGuides()}
+
+/* pointer input */
+function pt(e){const r=view.getBoundingClientRect();return{x:(e.clientX-r.left)*W/r.width,y:(e.clientY-r.top)*H/r.height,p:e.pointerType==='pen'?(e.pressure||.5):.5,alt:altOf(e)}}
+function altOf(e){if(e.pointerType!=='pen')return Math.PI/2;if(typeof e.altitudeAngle==='number')return e.altitudeAngle;if(e.tiltX||e.tiltY){const a=Math.tan(e.tiltX*Math.PI/180),b=Math.tan(e.tiltY*Math.PI/180);return Math.PI/2-Math.atan(Math.hypot(a,b))}return Math.PI/2}
+view.addEventListener('pointerdown',e=>{
+ e.preventDefault();if(playing)stopPlay();
+ if(e.pointerType==='pen'&&!pencilSeen){pencilSeen=true;if(fingerDraw){fingerDraw=false;updFinger();toast('Apple Pencil found. Fingers won\'t draw now, so you can rest your hand.')}}
+ if(e.pointerType==='touch'){touches.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(touches.size===2){if(stroke&&stroke.touch){stroke=null;req()}twoTap={t:performance.now(),moved:false};return}
+  if(touches.size>2){twoTap=null;return}
+  if(!fingerDraw)return}
+ if(stroke)return;
+ try{view.setPointerCapture(e.pointerId)}catch(_){}
+ const p=pt(e);
+ if(tool==='pick')return pick(p);
+ const L=layer();
+ if(!L.visible){toast('This layer is hidden. Tap the eye to show it.');return}
+ if(L.locked){toast('"'+L.name+'" is locked. Pick another layer to draw on.');return}
+ if(tool==='fill')return doFill(p);
+ stroke={id:e.pointerId,touch:e.pointerType==='touch',pen:e.pointerType==='pen',lid:L.id,f:frame(),erase:tool==='eraser',kind:tool,col:color,
+  alpha:(tool==='marker'?.5:tool==='crayon'?.92:1)*alpha,pts:[p],bb:[p.x,p.y,p.x,p.y],drawn:false};
+ if(stroke.pen&&p.alt<.75&&(tool==='pen'||tool==='crayon')){stroke.kind='shade';stroke.alpha*=.55}
+ sctx.clearRect(0,0,W,H);dab(p);stroke.drawn=true;req();
+});
+view.addEventListener('pointermove',e=>{
+ if(e.pointerType==='touch'&&touches.has(e.pointerId)){const t=touches.get(e.pointerId);if(twoTap&&Math.hypot(e.clientX-t.x,e.clientY-t.y)>14)twoTap.moved=true}
+ if(!stroke||e.pointerId!==stroke.id)return;e.preventDefault();
+ const evs=e.getCoalescedEvents?e.getCoalescedEvents():[e];
+ for(const ev of (evs.length?evs:[e])){const p=pt(ev);const l=stroke.pts[stroke.pts.length-1];if(Math.hypot(p.x-l.x,p.y-l.y)<.8)continue;p.p=l.p*.55+p.p*.45;p.alt=l.alt*.6+p.alt*.4;stroke.pts.push(p);addSeg()}
+ req();
+});
+function endPtr(e){
+ if(e.pointerType==='touch'){touches.delete(e.pointerId);if(twoTap&&touches.size===0){if(!twoTap.moved&&performance.now()-twoTap.t<400)undo();twoTap=null}}
+ if(stroke&&e.pointerId===stroke.id){if(e.type==='pointercancel'&&stroke.touch){stroke=null;req();return}finishStroke()}
+}
+view.addEventListener('pointerup',endPtr);view.addEventListener('pointercancel',endPtr);
+view.addEventListener('touchstart',e=>e.preventDefault(),{passive:false});
+document.addEventListener('gesturestart',e=>e.preventDefault());
+
+function wid(p){const k=stroke.kind;if(k==='shade')return size*(2+Math.max(0,1-p.alt/(Math.PI/2))*7);if(k==='nib')return size*1.6*(stroke.pen?.55+.7*p.p:1);if(k==='soft')return size*2.4;if(k==='eraser')return size*2.2;if(k==='marker')return size*1.8;if(k==='crayon')return size*1.6+2;return stroke.pen?Math.max(.8,size*(.12+1.15*p.p)):size}
+function grow(x,y,w){const b=stroke.bb;b[0]=Math.min(b[0],x-w);b[1]=Math.min(b[1],y-w);b[2]=Math.max(b[2],x+w);b[3]=Math.max(b[3],y+w)}
+function dab(p){const w=wid(p);grow(p.x,p.y,w);if(stroke.kind==='crayon'||stroke.kind==='shade')return crayon(p,p,w);if(stroke.kind==='nib')return nibSeg(p,p);if(stroke.kind==='soft')return softSeg(p,p,w);sctx.fillStyle=stroke.col;sctx.beginPath();sctx.arc(p.x,p.y,w/2,0,7);sctx.fill()}
+const mid=(a,b)=>({x:(a.x+b.x)/2,y:(a.y+b.y)/2});
+function addSeg(){const s=stroke.pts,n=s.length;const b=s[n-1],a=s[n-2];const w=wid(b);grow(b.x,b.y,w);
+ if(stroke.kind==='crayon'||stroke.kind==='shade')return crayon(a,b,w);if(stroke.kind==='nib')return nibSeg(a,b);if(stroke.kind==='soft')return softSeg(a,b,w);
+ sctx.strokeStyle=stroke.col;sctx.lineCap='round';sctx.lineJoin='round';sctx.lineWidth=(wid(a)+w)/2;sctx.beginPath();
+ if(n<3){sctx.moveTo(a.x,a.y);const m=mid(a,b);sctx.lineTo(m.x,m.y)}else{const z=s[n-3],m1=mid(z,a),m2=mid(a,b);sctx.moveTo(m1.x,m1.y);sctx.quadraticCurveTo(a.x,a.y,m2.x,m2.y)}
+ sctx.stroke()}
+function nibSeg(a,b){const La=wid(a),Lb=wid(b);grow(b.x,b.y,Lb);const k=.7071/2;sctx.fillStyle=sctx.strokeStyle=stroke.col;sctx.beginPath();
+ sctx.moveTo(a.x+La*k,a.y-La*k);sctx.lineTo(b.x+Lb*k,b.y-Lb*k);sctx.lineTo(b.x-Lb*k,b.y+Lb*k);sctx.lineTo(a.x-La*k,a.y+La*k);sctx.closePath();sctx.fill();
+ sctx.lineWidth=1.3;sctx.lineCap='round';sctx.beginPath();sctx.moveTo(b.x+Lb*k,b.y-Lb*k);sctx.lineTo(b.x-Lb*k,b.y+Lb*k);sctx.stroke()}
+function softSeg(a,b,w){const r=Math.max(2,w/2),[cr,cg,cb]=hexRGB(stroke.col);const d=Math.hypot(b.x-a.x,b.y-a.y),st=Math.max(1,r*.18),n=Math.max(1,Math.ceil(d/st));
+ for(let i=0;i<n;i++){const t=d?i/n:0,x=a.x+(b.x-a.x)*t,y=a.y+(b.y-a.y)*t;const g=sctx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,`rgba(${cr},${cg},${cb},.2)`);g.addColorStop(1,`rgba(${cr},${cg},${cb},0)`);sctx.fillStyle=g;sctx.fillRect(x-r,y-r,r*2,r*2)}}
+function crayon(a,b,w){sctx.fillStyle=stroke.col;const d=Math.hypot(b.x-a.x,b.y-a.y);const st=Math.max(1,w/5);const n=Math.max(1,Math.ceil(d/st));const r=w/2;const dots=Math.min(90,Math.ceil(r*r/3)+6);
+ for(let i=0;i<n;i++){const t=i/n,x=a.x+(b.x-a.x)*t,y=a.y+(b.y-a.y)*t;for(let k=0;k<dots;k++){const ang=Math.random()*6.283,rr=r*Math.sqrt(Math.random());if(Math.random()<.7)sctx.fillRect(x+Math.cos(ang)*rr-1,y+Math.sin(ang)*rr-1,2.2,2.2)}}}
+function finishStroke(){const s=stroke;const n=s.pts.length;
+ if(n>1&&!['crayon','nib','soft','shade'].includes(s.kind)){const a=s.pts[n-2],b=s.pts[n-1],m=mid(a,b);sctx.lineWidth=wid(b);sctx.beginPath();sctx.moveTo(m.x,m.y);sctx.lineTo(b.x,b.y);sctx.stroke()}
+ stroke=null;
+ const x=Math.max(0,Math.floor(s.bb[0]-2)),y=Math.max(0,Math.floor(s.bb[1]-2)),x2=Math.min(W,Math.ceil(s.bb[2]+2)),y2=Math.min(H,Math.ceil(s.bb[3]+2));
+ if(x2<=x||y2<=y){req();return}
+ const c=getCv(s.f,s.lid,true),ctx=c.getContext('2d');const before=ctx.getImageData(x,y,x2-x,y2-y);applyStroke(ctx,s);const after=ctx.getImageData(x,y,x2-x,y2-y);
+ pushUndo({f:s.f.id,l:s.lid,x,y,before,after});changed(s.f,s.lid)}
+function changed(f,l){markDirty(f,l);thumb(f);if(f!==frame())onionOK=false;req()}
+
+/* fill */
+function hexRGB(h){const n=parseInt(h.slice(1),16);return[n>>16&255,n>>8&255,n&255]}
+function doFill(p){
+ const f=frame();const x0=Math.floor(p.x),y0=Math.floor(p.y);if(x0<0||y0<0||x0>=W||y0>=H)return;
+ tctx.clearRect(0,0,W,H);drawFrame(tctx,f);const d=tctx.getImageData(0,0,W,H).data;
+ const i0=(y0*W+x0)*4,sr=d[i0],sg=d[i0+1],sb=d[i0+2],sa=d[i0+3];
+ const tol=110;const m=new Uint8Array(W*H);
+ const ok=i=>{const j=i*4;return Math.abs(d[j]-sr)+Math.abs(d[j+1]-sg)+Math.abs(d[j+2]-sb)+Math.abs(d[j+3]-sa)*1.5<=tol};
+ let minx=x0,maxx=x0,miny=y0,maxy=y0;const st=[x0,y0];
+ while(st.length){const y=st.pop();let x=st.pop();let i=y*W+x;
+  while(x>=0&&!m[i]&&ok(i)){x--;i--}x++;i++;let up=false,dn=false;
+  while(x<W&&!m[i]&&ok(i)){m[i]=1;if(x<minx)minx=x;if(x>maxx)maxx=x;if(y<miny)miny=y;if(y>maxy)maxy=y;
+   if(y>0){const q=!m[i-W]&&ok(i-W);if(q&&!up){st.push(x,y-1);up=true}else if(!q)up=false}
+   if(y<H-1){const q=!m[i+W]&&ok(i+W);if(q&&!dn){st.push(x,y+1);dn=true}else if(!q)dn=false}
+   x++;i++}}
+ const grow=2;minx=Math.max(0,minx-grow);miny=Math.max(0,miny-grow);maxx=Math.min(W-1,maxx+grow);maxy=Math.min(H-1,maxy+grow);
+ let cur=m;for(let g=0;g<grow;g++){const nx=new Uint8Array(cur);for(let y=miny;y<=maxy;y++)for(let x=minx;x<=maxx;x++){const i=y*W+x;if(cur[i])continue;if((x>0&&cur[i-1])||(x<W-1&&cur[i+1])||(y>0&&cur[i-W])||(y<H-1&&cur[i+W]))nx[i]=1}cur=nx}
+ const bw=maxx-minx+1,bh=maxy-miny+1;const [r,g,b]=hexRGB(color);const o=new ImageData(bw,bh);
+ for(let y=0;y<bh;y++)for(let x=0;x<bw;x++){if(cur[(y+miny)*W+x+minx]){const j=(y*bw+x)*4;o.data[j]=r;o.data[j+1]=g;o.data[j+2]=b;o.data[j+3]=255}}
+ const pc=mk(bw,bh);pc.getContext('2d').putImageData(o,0,0);
+ const c=getCv(f,lid,true),ctx=c.getContext('2d');const before=ctx.getImageData(minx,miny,bw,bh);ctx.globalAlpha=alpha;ctx.drawImage(pc,minx,miny);ctx.globalAlpha=1;const after=ctx.getImageData(minx,miny,bw,bh);
+ pushUndo({f:f.id,l:lid,x:minx,y:miny,before,after});changed(f,lid)}
+function pick(p){const x=Math.floor(p.x),y=Math.floor(p.y);tctx.fillStyle='#fff';tctx.fillRect(0,0,W,H);drawFrame(tctx,frame());const d=tctx.getImageData(x,y,1,1).data;
+ setColor('#'+[d[0],d[1],d[2]].map(v=>v.toString(16).padStart(2,'0')).join(''));setTool(prevTool==='pick'?'pen':prevTool)}
+
+/* undo */
+function pushUndo(u){undos.push(u);if(undos.length>40)undos.shift();redos.length=0;updUndo()}
+function apply(u,which){if(u.fn){u[which]();return}
+ const f=P.frames.find(x=>x.id===u.f);if(!f||!P.layers.some(l=>l.id===u.l))return;
+ getCv(f,u.l,true).getContext('2d').putImageData(which==='undo'?u.before:u.after,u.x,u.y);
+ const i=P.frames.indexOf(f);if(i!==fi){fi=i;renderFrames();onionOK=false}changed(f,u.l)}
+function undo(){const u=undos.pop();if(!u){toast('Nothing to undo');return}apply(u,'undo');redos.push(u);updUndo()}
+function redo(){const u=redos.pop();if(!u)return;apply(u,'redo');undos.push(u);updUndo()}
+function updUndo(){$('#bUndo').disabled=$('#tUndo').disabled=!undos.length;$('#bRedo').disabled=!redos.length}
+$('#bUndo').onclick=undo;$('#tUndo').onclick=undo;$('#bRedo').onclick=redo;
+document.addEventListener('keydown',e=>{if(!P||$('#editor').hidden)return;if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='z'){e.preventDefault();e.shiftKey?redo():undo()}});
+
+/* layers */
+function renderLayers(){
+ $('#layers').innerHTML=[...P.layers].reverse().map(L=>`<div class="lrow${L.id===lid?' on':''}" data-l="${L.id}"><button data-eye="${L.id}" aria-label="${L.visible?'Hide':'Show'} ${esc(L.name)}">${L.visible?'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>':'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 3l18 18M10 6c7-1 12 6 12 6s-1 2-3 4M6 8c-3 2-4 4-4 4s4 7 10 7c1 0 3 0 4-1"/></svg>'}</button><button class="nm" data-sel="${L.id}">${esc(L.name)}</button>${L.locked?'<span class="lk">locked</span>':''}<button data-lock="${L.id}" aria-label="${L.locked?'Unlock':'Lock'} ${esc(L.name)}">${L.locked?'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg>':'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" opacity=".45"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 017.5-2"/></svg>'}</button></div>`).join('')}
+$('#layers').addEventListener('click',async e=>{const t=e.target.closest('button');if(!t)return;
+ if(t.dataset.eye){const L=P.layers.find(l=>l.id===t.dataset.eye);L.visible=!L.visible;onionOK=false}
+ else if(t.dataset.lock){const L=P.layers.find(l=>l.id===t.dataset.lock);L.locked=!L.locked}
+ else if(t.dataset.sel){if(t.dataset.sel===lid){const L=layer();const n=await ask('Rename layer','','Save',L.name);if(n&&n.trim())L.name=n.trim().slice(0,24)}lid=t.dataset.sel}
+ renderLayers();touchMeta();req()});
+$('#lyAdd').onclick=()=>{if(P.layers.length>=8){toast('8 layers is the most for now');return}const L={id:uid(),name:'Layer '+(P.layers.length+1),visible:true,locked:false};const i=P.layers.indexOf(layer());P.layers.splice(i+1,0,L);lid=L.id;renderLayers();touchMeta()};
+function moveLayer(d){const i=P.layers.indexOf(layer()),j=i+d;if(j<0||j>=P.layers.length)return;[P.layers[i],P.layers[j]]=[P.layers[j],P.layers[i]];renderLayers();onionOK=false;P.frames.forEach(f=>thumb(f));touchMeta();req()}
+$('#lyUp').onclick=()=>moveLayer(1);$('#lyDn').onclick=()=>moveLayer(-1);
+$('#lyDel').onclick=async()=>{if(P.layers.length<2){toast('A drawing needs at least one layer');return}const L=layer();if(!await ask('Delete "'+L.name+'"?','Its drawing on every frame goes away. This can\'t be undone.','Delete'))return;
+ P.frames.forEach(f=>{if(f.cv[L.id]){dead.add(key(f,L.id));delete f.cv[L.id]}});const i=P.layers.indexOf(L);P.layers.splice(i,1);lid=P.layers[Math.max(0,i-1)].id;renderLayers();onionOK=false;P.frames.forEach(f=>thumb(f));touchMeta();req()};
+$('#lyClear').onclick=async()=>{const f=frame(),c=f.cv[lid];if(!c)return;if(!await ask('Clear "'+layer().name+'" on this frame?','You can undo this.','Clear'))return;
+ const ctx=c.getContext('2d');const before=ctx.getImageData(0,0,W,H);ctx.clearRect(0,0,W,H);pushUndo({f:f.id,l:lid,x:0,y:0,before,after:ctx.getImageData(0,0,W,H)});changed(f,lid)};
+
+/* trace photo */
+function renderTrace(){const t=P.trace;$('#trEye').hidden=$('#trDel').hidden=$('#trOp').hidden=!t;$('#trAdd').textContent=t?'Change photo':'Add photo';if(t){$('#trEye').textContent=t.visible?'Hide':'Show';$('#trOpac').value=Math.round(t.opacity*100)}}
+$('#trAdd').onclick=()=>$('#fTrace').click();
+$('#fTrace').onchange=async e=>{const file=e.target.files[0];e.target.value='';if(!file)return;try{const im=await fileImg(file);const c=mk();fitDraw(c.getContext('2d'),im);P.trace={cv:c,opacity:.35,visible:true};dirty.add(P.id+'|x|trace');renderTrace();touchMeta();req();toast('Photo added under your drawing. Trace over it!')}catch(_){toast('That photo couldn\'t be opened')}};
+$('#trEye').onclick=()=>{P.trace.visible=!P.trace.visible;renderTrace();touchMeta();req()};
+$('#trOpac').oninput=e=>{P.trace.opacity=+e.target.value/100;touchMeta();req()};
+$('#trDel').onclick=()=>{P.trace=null;dirty.add(P.id+'|x|trace');renderTrace();touchMeta();req()};
+function fileImg(file){const u=URL.createObjectURL(file);return loadImg(u).finally(()=>setTimeout(()=>URL.revokeObjectURL(u),1000))}
+function fitDraw(ctx,im,fill){const s=Math.min(W/im.width,H/im.height);const w=im.width*s,h=im.height*s;if(fill){ctx.fillStyle=fill;ctx.fillRect(0,0,W,H)}ctx.drawImage(im,(W-w)/2,(H-h)/2,w,h)}
+
+/* frames */
+function renderFrames(){$('#strip').innerHTML=P.frames.map((f,i)=>`<button data-f="${i}" class="${i===fi?'on':''}" aria-label="Frame ${i+1}"><canvas width="160" height="120"></canvas>${i+1}</button>`).join('');P.frames.forEach(f=>thumb(f));
+ const cur=$('#strip .on');if(cur)cur.scrollIntoView({block:'nearest',inline:'nearest'})}
+function thumb(f){const i=P.frames.indexOf(f);const b=$('#strip [data-f="'+i+'"] canvas');if(!b)return;const c=b.getContext('2d');c.fillStyle='#fff';c.fillRect(0,0,160,120);for(const L of P.layers)if(L.visible&&f.cv[L.id])c.drawImage(f.cv[L.id],0,0,160,120)}
+function goFrame(i){fi=Math.max(0,Math.min(P.frames.length-1,i));onionOK=false;document.querySelectorAll('#strip button').forEach(b=>b.classList.toggle('on',+b.dataset.f===fi));const cur=$('#strip .on');if(cur)cur.scrollIntoView({block:'nearest',inline:'nearest'});req()}
+$('#strip').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(b){stopPlay();goFrame(+b.dataset.f)}});
+function insertFrame(f,at){P.frames.splice(at,0,f);for(const l in f.cv)markDirty(f,l);fi=at;onionOK=false;renderFrames();touchMeta();req()}
+function frameUndo(f,at){pushUndo({fn:1,undo:()=>{const i=P.frames.indexOf(f);if(i<0)return;P.frames.splice(i,1);for(const l in f.cv)dead.add(key(f,l));fi=Math.min(fi,P.frames.length-1);onionOK=false;renderFrames();touchMeta();req()},redo:()=>{for(const l in f.cv)dead.delete(key(f,l));insertFrame(f,at)}})}
+$('#fAdd').onclick=()=>{stopPlay();const f={id:uid(),cv:{}};insertFrame(f,fi+1);frameUndo(f,fi)};
+$('#fDup').onclick=()=>{stopPlay();const s=frame(),f={id:uid(),cv:{}};for(const l in s.cv){const c=mk();c.getContext('2d').drawImage(s.cv[l],0,0);f.cv[l]=c}insertFrame(f,fi+1);frameUndo(f,fi);toast('Frame copied')};
+$('#fDel').onclick=()=>{stopPlay();if(P.frames.length<2){toast('This is the only frame');return}const f=frame(),at=fi;P.frames.splice(at,1);for(const l in f.cv)dead.add(key(f,l));fi=Math.min(at,P.frames.length-1);onionOK=false;renderFrames();touchMeta();req();
+ pushUndo({fn:1,undo:()=>{for(const l in f.cv)dead.delete(key(f,l));insertFrame(f,at)},redo:()=>{const i=P.frames.indexOf(f);if(i<0)return;P.frames.splice(i,1);for(const l in f.cv)dead.add(key(f,l));fi=Math.min(i,P.frames.length-1);onionOK=false;renderFrames();touchMeta();req()}})};
+$('#bOnion').onclick=e=>{onion=!onion;e.currentTarget.classList.toggle('on',onion);req()};
+$('#fps').oninput=e=>{P.fps=+e.target.value;touchMeta();if(playing){stopPlay();play()}};
+const PLAY='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4l13 8-13 8z"/></svg>',STOP='<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>';
+function play(){if(P.frames.length<2){toast('Add a second frame to make it move');return}playing=true;playI=fi;$('#bPlay').innerHTML=STOP;$('#bPlay').setAttribute('aria-label','Stop');gctx.clearRect(0,0,W,H);
+ playT=setInterval(()=>{playI=(playI+1)%P.frames.length;vctx.fillStyle='#fff';vctx.fillRect(0,0,W,H);drawFrame(vctx,P.frames[playI])},1000/P.fps)}
+function stopPlay(){if(!playing)return;clearInterval(playT);playing=false;$('#bPlay').innerHTML=PLAY;$('#bPlay').setAttribute('aria-label','Play');req()}
+$('#bPlay').onclick=()=>playing?stopPlay():play();
+
+/* settings */
+function updFinger(){$('#setFinger').textContent='Fingers draw: '+(fingerDraw?'on':'off');$('#setFinger').classList.toggle('on',fingerDraw)}
+$('#bMore').onclick=()=>{updFinger();$('#mMore').hidden=false};
+$('#setFinger').onclick=()=>{fingerDraw=!fingerDraw;updFinger()};
+$('#moreClose').onclick=()=>$('#mMore').hidden=true;
+
+/* ---------- courses ---------- */
+const rnd=seed=>()=>{seed=(seed*16807)%2147483647;return seed/2147483647};
+function nibLine(ctx,pts,L,col){const k=.7071*L/2;ctx.fillStyle=ctx.strokeStyle=col;for(let i=1;i<pts.length;i++){const a=pts[i-1],b=pts[i];ctx.beginPath();ctx.moveTo(a[0]+k,a[1]-k);ctx.lineTo(b[0]+k,b[1]-k);ctx.lineTo(b[0]-k,b[1]+k);ctx.lineTo(a[0]-k,a[1]+k);ctx.closePath();ctx.fill();ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(b[0]+k,b[1]-k);ctx.lineTo(b[0]-k,b[1]+k);ctx.stroke()}}
+function pine(ctx,x,base,h,col){ctx.fillStyle=col;for(let i=0;i<4;i++){const w=h*(.42-i*.07),y=base-i*h*.22;ctx.beginPath();ctx.moveTo(x-w,y);ctx.lineTo(x,y-h*.42);ctx.lineTo(x+w,y);ctx.closePath();ctx.fill()}ctx.fillRect(x-h*.03,base,h*.06,h*.1)}
+function refLandscape(c){const g=c.createLinearGradient(0,0,0,H*.68);[[0,'#1d2b5a'],[.38,'#6d4c8f'],[.72,'#f08a4b'],[1,'#ffd37a']].forEach(([o,k])=>g.addColorStop(o,k));c.fillStyle=g;c.fillRect(0,0,W,H);
+ const sx=760,sy=545;let rg=c.createRadialGradient(sx,sy,0,sx,sy,460);rg.addColorStop(0,'rgba(255,244,200,.95)');rg.addColorStop(.12,'rgba(255,214,140,.6)');rg.addColorStop(1,'rgba(255,190,120,0)');c.fillStyle=rg;c.fillRect(0,0,W,H);
+ c.fillStyle='#fff7dc';c.beginPath();c.arc(sx,sy,44,0,7);c.fill();
+ let r=rnd(7);c.fillStyle='#a58fc2';c.beginPath();c.moveTo(0,H);for(let x=0;x<=W+40;x+=40){const y=560-Math.abs(Math.sin(x/170))*70-r()*30;c.lineTo(x,y)}c.lineTo(W,H);c.fill();
+ const mist=(y,a)=>{const m=c.createLinearGradient(0,y-40,0,y+40);m.addColorStop(0,'rgba(255,226,200,0)');m.addColorStop(.5,`rgba(255,226,200,${a})`);m.addColorStop(1,'rgba(255,226,200,0)');c.fillStyle=m;c.fillRect(0,y-40,W,80)};
+ mist(600,.45);
+ c.fillStyle='#6b4f7f';c.beginPath();c.moveTo(0,H);for(let x=0;x<=W;x+=10)c.lineTo(x,650+Math.sin(x/140)*28+Math.sin(x/53+1)*10);c.lineTo(W,H);c.fill();
+ mist(690,.3);
+ c.fillStyle='#3a2a45';c.beginPath();c.moveTo(0,H);for(let x=0;x<=W;x+=10)c.lineTo(x,745+Math.sin(x/210+2)*30+Math.sin(x/70)*8);c.lineTo(W,H);c.fill();
+ c.fillStyle='#1c1422';c.beginPath();c.moveTo(0,H);c.lineTo(0,800);c.quadraticCurveTo(300,760,620,840);c.lineTo(W,870);c.lineTo(W,H);c.fill();
+ [[80,820,150],[150,812,110],[210,818,80],[1080,860,130],[1140,866,95]].forEach(([x,b,h])=>pine(c,x,b,h,'#1c1422'));
+ c.save();c.globalCompositeOperation='lighter';for(let i=0;i<14;i++){const a=-Math.PI+.12+i*(Math.PI-.24)/13+(i%2?.04:-.03),sp=.035+(i%3)*.012,L=900;
+  const lg=c.createLinearGradient(sx,sy,sx+Math.cos(a)*L,sy+Math.sin(a)*L);lg.addColorStop(0,'rgba(255,240,200,.22)');lg.addColorStop(1,'rgba(255,240,200,0)');c.fillStyle=lg;c.beginPath();c.moveTo(sx,sy);c.lineTo(sx+Math.cos(a-sp)*L,sy+Math.sin(a-sp)*L);c.lineTo(sx+Math.cos(a+sp)*L,sy+Math.sin(a+sp)*L);c.closePath();c.fill()}
+ for(let i=0;i<5;i++){const a=.25+i*.6,sp=.03,L=600;const lg=c.createLinearGradient(sx,sy,sx+Math.cos(a)*L,sy+Math.sin(a)*L);lg.addColorStop(0,'rgba(255,220,170,.14)');lg.addColorStop(1,'rgba(255,220,170,0)');c.fillStyle=lg;c.beginPath();c.moveTo(sx,sy);c.lineTo(sx+Math.cos(a-sp)*L,sy+Math.sin(a-sp)*L);c.lineTo(sx+Math.cos(a+sp)*L,sy+Math.sin(a+sp)*L);c.closePath();c.fill()}
+ c.restore();
+ c.strokeStyle='#2a2033';c.lineWidth=3;c.lineCap='round';[[380,300,14],[420,280,10],[455,310,8]].forEach(([x,y,s])=>{c.beginPath();c.moveTo(x-s,y);c.quadraticCurveTo(x-s/2,y-s*.6,x,y);c.quadraticCurveTo(x+s/2,y-s*.6,x+s,y);c.stroke()})}
+function guideRows(c,x0,x1,top,col){const asc=66,xh=110;const rows=[];for(let r=0;r<3;r++){const t=top+r*290,xl=t+asc,b=xl+xh,d=b+asc;rows.push({t,xl,b,d});
+ c.strokeStyle=col;c.globalAlpha=.9;c.lineWidth=2;c.setLineDash([]);[xl,b].forEach(y=>{c.beginPath();c.moveTo(x0,y);c.lineTo(x1,y);c.stroke()});
+ c.globalAlpha=.55;c.setLineDash([10,10]);[t,d].forEach(y=>{c.beginPath();c.moveTo(x0,y);c.lineTo(x1,y);c.stroke()});c.setLineDash([]);
+ c.globalAlpha=.22;c.lineWidth=1.5;const sl=Math.tan(5*Math.PI/180);for(let x=x0+40;x<x1;x+=90){c.beginPath();c.moveTo(x+(d-t)*sl,t);c.lineTo(x,d);c.stroke()}c.globalAlpha=1}return rows}
+async function refCalligraphy(c){c.fillStyle='#f7f1e3';c.fillRect(0,0,W,H);const rows=guideRows(c,40,W-40,40,'#7f95d8');const ink='#1b1b22',L=22;
+ const r0=rows[0];let pts=[];for(let i=0;i<12;i++){const x=70+i*40;pts.push([x+(i%2?0:11),i%2?r0.b:r0.xl])}nibLine(c,pts,L,ink);
+ for(let k=0;k<5;k++){const x=620+k*100;nibLine(c,[[x+10,r0.xl],[x,r0.b]],L,ink)}
+ const r1=rows[1],sl=Math.tan(5*Math.PI/180),xh=r1.b-r1.xl;
+ for(let k=0;k<6;k++){const x=70+k*90;nibLine(c,[[x+xh*sl,r1.xl],[x,r1.b]],L,ink);const ar=[];for(let t=0;t<=1.0001;t+=.05){const y=r1.xl+(1-Math.sin(Math.PI*t))*(t<.5?xh*.55:xh);ar.push([x+t*54+(r1.b-y)*sl,y])}nibLine(c,ar,L,ink)}
+ for(let k=0;k<5;k++){const cx=650+k*100,cy=(r1.xl+r1.b)/2,o=[];for(let t=0;t<=1.0001;t+=.03){const a=-Math.PI/2-t*2*Math.PI;o.push([cx+Math.cos(a)*26-Math.sin(a)*xh/2*sl,cy+Math.sin(a)*xh/2])}nibLine(c,o,L,ink)}
+ const r2=rows[2];try{await document.fonts.load('96px Italianno')}catch(_){}c.fillStyle=ink;c.font='112px Italianno, cursive';c.textBaseline='alphabetic';c.fillText('abcdefghijklm',60,r2.b);c.font='112px Italianno, cursive';c.fillText('nopqrstuvwxyz',620,r2.b);
+ c.fillStyle='#7f95d8';c.font='500 20px Inter,sans-serif';c.fillText('zigzag warm-up',70,r0.t-8);c.fillText('downstrokes',620,r0.t-8);c.fillText('arches (n)',70,r1.t-8);c.fillText('ovals (o)',620,r1.t-8);c.fillText('lowercase alphabet',60,r2.t-8);
+ c.save();c.translate(1080,150);c.strokeStyle='#c0392b';c.lineWidth=2;c.setLineDash([6,6]);c.beginPath();c.moveTo(-60,0);c.lineTo(60,0);c.stroke();c.setLineDash([]);nibLine(c,[[0,0],[.1,0]],60,'#c0392b');c.fillStyle='#c0392b';c.font='600 20px Inter,sans-serif';c.fillText('45°',30,-30);c.restore()}
+function ballPos(i){const G=760,R0=36;let x,y,sx=1,sy=1;
+ if(i<=8){const t=(i-1)/7;x=140+t*380;y=200+(G-R0-200)*t*t}else if(i<=15){const t=(i-8)/7;x=520+t*360;y=G-R0-(G-R0-380)*(1-(1-t)*(1-t))}else{const t=(i-15)/5;x=880+t*200;y=380+(G-R0-380)*t*t}
+ if(i===8){sx=1.38;sy=.66}else if(i===20){sx=1.22;sy=.8}else if(i===7||i===9||i===19){sx=.84;sy=1.22}
+ if(sy<1)y=G-R0*sy;return{x,y,sx,sy,r:R0}}
+function refAnim(c){c.fillStyle='#fafafb';c.fillRect(0,0,W,H);const G=760;c.strokeStyle='#151518';c.lineWidth=3;c.beginPath();c.moveTo(60,G);c.lineTo(1140,G);c.stroke();
+ c.setLineDash([4,8]);c.strokeStyle='#b0b0b8';c.lineWidth=2;c.beginPath();for(let i=1;i<=20;i++){const b=ballPos(i);i===1?c.moveTo(b.x,b.y):c.lineTo(b.x,b.y)}c.stroke();c.setLineDash([]);
+ const keys=[1,8,15,20],bd=[4,12];
+ for(let i=1;i<=20;i++){const b=ballPos(i);c.beginPath();c.ellipse(b.x,b.y,b.r*b.sx,b.r*b.sy,0,0,7);const k=keys.includes(i),d=bd.includes(i);c.fillStyle=k?'#3d6bff':d?'rgba(61,107,255,.25)':'rgba(21,21,24,.06)';c.fill();c.lineWidth=k?3:2;c.strokeStyle=k?'#1e40c8':d?'#3d6bff':'#8a8a94';if(d)c.setLineDash([6,5]);c.stroke();c.setLineDash([]);
+  c.fillStyle=k?'#1e40c8':'#5a5a64';c.font=(k?'700 ':'500 ')+'20px Inter,sans-serif';c.textAlign='center';c.fillText(String(i),b.x,b.y-b.r*b.sy-12)}
+ c.textAlign='left';c.font='700 28px Inter,sans-serif';c.fillStyle='#151518';c.fillText('Spacing chart: 20 frames',60,70);c.font='400 20px Inter,sans-serif';c.fillStyle='#5a5a64';c.fillText('Close spacing = slow (top of the arc).  Wide spacing = fast (near the ground).',60,104);
+ [['#3d6bff','Key'],['rgba(61,107,255,.25)','Breakdown'],['rgba(21,21,24,.06)','In-between']].forEach(([f,t],i)=>{const x=60+i*200;c.beginPath();c.arc(x+14,830,14,0,7);c.fillStyle=f;c.fill();c.strokeStyle='#8a8a94';c.lineWidth=1.5;c.stroke();c.fillStyle='#151518';c.font='500 20px Inter,sans-serif';c.fillText(t,x+38,837)})}
+const COURSES=[
+ {id:'landscape',track:'Painting',name:'Golden Hour Landscape',blurb:'Paint a sunset valley from back to front and learn how painters fake distance.',skills:['Blended gradient skies','Sun glow and light rays','Layering for depth (atmospheric perspective)'],mins:30,ref:refLandscape,
+  layers:['Sky','Glow','Far mountains','Middle hills','Foreground','Rays'],steps:[
+  {t:'Study the reference',say:'Before you paint, look at three things in the reference. Where is the light? A low sun, just above the horizon. How do values change? The farther away something is, the lighter it gets. And far shapes look bluer and softer.\nYou\'ll paint from back to front with one layer for each distance, like stage scenery. Tap the reference any time to see it big.',tip:'Squint at the reference. Squinting hides details and shows you the big light and dark shapes.'},
+  {t:'Paint the sky gradient',say:'Start at the top with long horizontal strokes of deep blue across the whole width. Then work down: purple, then orange, then pale yellow near the horizon (about two thirds of the way down).\nOverlap each band about a finger-width into the last one so they melt together. Keep your strokes horizontal and let the soft brush blend.',use:{tool:'soft',size:80,opac:70,layer:'Sky',color:'#1d2b5a'},cols:['#1d2b5a','#6d4c8f','#f08a4b','#ffd37a'],tip:'If the bands look stripey, go back over the seam with the lighter color at a lower See-through setting.'},
+  {t:'Place the sun and its glow',say:'Pick a spot just above the horizon, a little right of center. Off-center feels more natural.\nMake small circles there to build a wide, soft glow. Then drop Size to about 25 and add a bright core. The glow should fade into the sky with no hard edge.',use:{tool:'soft',size:70,opac:55,layer:'Glow',color:'#fff1b8'},cols:['#fff1b8','#ffd37a','#ffffff'],tip:'The brightest spot in the painting goes here, so don\'t use pure white anywhere else.'},
+  {t:'Far mountains: light and hazy',say:'With the Pen, draw a jagged ridge line across the canvas just above the horizon. Then close the shape along the bottom edge and tap inside it with Fill.\nFar-off things pick up the sky\'s color and lose contrast, so keep this layer light and close to the sky\'s purple. Keep the ridge low and simple.',use:{tool:'pen',size:4,opac:100,layer:'Far mountains',color:'#a58fc2'},cols:['#a58fc2','#b9a3cf'],tip:'Close the outline all the way, or Fill will spill into the sky. Use Undo if it does.'},
+  {t:'Middle hills: one step darker',say:'Draw rolling hills that overlap the bottom of the mountains, then fill them. Make them darker and a little more saturated than the mountains.\nOverlap is one of the strongest depth cues there is: whatever hides something else reads as closer.',use:{tool:'pen',size:5,opac:100,layer:'Middle hills',color:'#6b4f7f'},cols:['#6b4f7f','#7d5a86']},
+  {t:'Foreground: the darkest values',say:'Paint the land closest to you along the bottom: a slope and a few pine trees made from stacked triangles. These should be the darkest shapes and the biggest.\nSave your detail for here. Close things show texture, and far things don\'t.',use:{tool:'pen',size:6,opac:100,layer:'Foreground',color:'#241a2c'},cols:['#241a2c','#3a2a45'],tip:'A tree is three or four triangles, each one smaller than the one below it, plus a tiny trunk.'},
+  {t:'Sun rays',say:'Draw long straight strokes that fan out from the sun and get wider as they go. Keep See-through low and make some rays longer than others.\nRays show up best where they cross the darker hills. Leave gaps between them: if you have too many, they just look like fog.',use:{tool:'soft',size:30,opac:25,layer:'Rays',color:'#fff4c9'},cols:['#fff4c9','#ffe2a8'],tip:'Too strong? Switch to the Eraser, set See-through to about 20%, and brush along the end of the ray to fade it out.'},
+  {t:'Add atmosphere',say:'Brush a thin, pale band of haze where each hill layer meets the next one. This mist separates the distances and pushes the far layers back.\nGo lighter than you think you need. Atmosphere should be felt more than seen.',use:{tool:'soft',size:60,opac:18,layer:'Rays',color:'#f6c7a1'},cols:['#f6c7a1','#ffe6d0']},
+  {t:'Review and refine',say:'Hide and show each layer with its eye icon to see what each one adds. Then squint at the whole canvas: you should see clear steps from light (far) to dark (near).\nFix any step that blends into its neighbor by lightening the far one or darkening the near one. Then tap Share to send it.',tip:'Bonus: add three or four tiny birds, which are just two small curves each. They make the scene feel huge.'}]},
+ {id:'calligraphy',name:'Italic Calligraphy Basics',blurb:'Hold the pen, move from the arm, and work through the whole lowercase alphabet with a broad nib.',skills:['Pen angle and grip','Moving from the arm for steady rhythm','The lowercase italic alphabet'],mins:35,ref:refCalligraphy,
+  layers:['Guidelines','Practice'],locked:['Guidelines'],steps:[
+  {t:'Grip and posture',say:'Hold the Apple Pencil like a pen, relaxed, about an inch from the tip. Rest your palm on the screen: fingers stop drawing once the app has seen the Pencil.\nThe Calligraphy brush works like a real chisel-tip pen held at 45°. Pulling straight down makes a thick line, and moving up and to the right makes a hairline. You don\'t press harder for contrast. The angle of the nib does it for you.',use:{tool:'nib',size:14,opac:100,layer:'Practice',color:'#1b1b22'},cols:['#1b1b22','#1f3a93','#7b1e3a'],tip:'Sit up and keep the iPad flat or slightly tilted toward you, square to your body.'},
+  {t:'Set up guidelines',say:'Calligraphers write between ruled lines. Tap Add guidelines. You get three rows, each with a baseline and an x-height line (solid), plus lines for tall letters and tails (dashed).\nLetter bodies sit between the solid lines. The faint slanted lines show the 5° forward slant to follow.',act:{label:'Add guidelines',do:'guides'}},
+  {t:'Move from your arm',say:'Fill one row with downstrokes and another with zigzags: down, up, down, up. Move from your forearm and shoulder, not your fingers. Your hand should glide.\nAim for the same spacing and the same slant every time. Go slowly, because steady beats fast.',use:{tool:'nib',size:14,layer:'Practice'},tip:'Breathe out on each downstroke. It sounds silly, but it steadies your rhythm.'},
+  {t:'Arches and ovals',say:'Most italic letters come from two shapes.\nThe arch: pull a downstroke, then go back up it and branch out about halfway up, curving over and down (the shape of an n).\nThe oval: a narrow, slanted, slightly pointed oval, drawn counterclockwise from the top (the body of an a or o). Fill a row of each.',use:{tool:'nib',size:14,layer:'Practice'}},
+  {t:'Straight letters: i l t j',say:'i is one downstroke with a small entry and exit flick, plus a dot. l is the same but starts at the top dashed line. t is shorter than l, with a crossbar on the x-height line. j drops below the baseline and hooks left.\nWrite each one five times. Erase the Practice layer when it gets full.',use:{tool:'nib',size:14,layer:'Practice'}},
+  {t:'Arch letters: n m h r b p',say:'n is a downstroke plus one arch, and m has two arches. h is a tall stroke plus an arch. r is an arch that stops early. b and p combine a downstroke with a closed bowl.\nMake every arch branch at the same height. That consistency is what makes writing look skilled.',use:{tool:'nib',size:14,layer:'Practice'}},
+  {t:'Oval letters: a d g q o c e',say:'Start each with the slanted oval. a adds a downstroke on the right. d does the same with a tall stroke, and g and q with a tail below the line. c and e are open ovals, and o is the closed oval.\nKeep all the ovals the same width.',use:{tool:'nib',size:14,layer:'Practice'}},
+  {t:'Diagonals and the rest: v w x y z k s f',say:'The diagonal letters (v, w, x, y, z, k) get thick and thin naturally from the 45° nib. Don\'t fight it.\ns is two small curves facing opposite ways. f has a long tail below the line and a crossbar on the x-height line.',use:{tool:'nib',size:14,layer:'Practice'}},
+  {t:'Words and spacing',say:'Write "minimum," then your name. Space the letters so the white shapes between them look even, rather than measuring the distances.\nCompare your page with the reference and redo the letters that look off. Ten minutes a day beats an hour once a week.',use:{tool:'nib',size:14,layer:'Practice'},tip:'Try a dark blue or burgundy for a more finished look.'}]},
+ {id:'anim20',name:'Animate a Bouncing Ball in 20 Frames',blurb:'The classic first animation exercise: keys, in-betweens, timing, and squash and stretch.',skills:['Keyframes and in-betweens','Timing and spacing (ease in and ease out)','Squash and stretch on an arc'],mins:40,ref:refAnim,anim:true,
+  layers:['Color','Ink'],steps:[
+  {t:'How animation is planned',say:'Animators draw the most important poses first (the keys), then the poses in between. The reference is a spacing chart where each circle is one frame.\nLook at the spacing: the circles bunch up near the top of each bounce, where the ball slows down, and spread out near the ground, where it speeds up. That spacing is what makes motion feel real. Tap Create 20 frames to set up the timeline.',act:{label:'Create 20 frames',do:'frames20'}},
+  {t:'Key 1 (frame 1): the top of the arc',frame:1,say:'Draw the ball high on the left, as in the reference. Draw a circle on the Ink layer, then fill it on the Color layer.\nKeep it simple. A clean circle animates better than a detailed one.',use:{tool:'pen',size:5,opac:100,layer:'Ink',color:'#151518'},cols:['#151518','#ff3b30','#3d6bff']},
+  {t:'Key 2 (frame 8): contact',frame:8,say:'Draw the ball touching the ground, left of center. On contact it squashes: it gets wider and flatter, but it should look like the same amount of ball.\nThe faint red ghost is the frame before (onion skin), which is empty for now. Use the reference instead.',use:{tool:'pen',size:5,layer:'Ink'}},
+  {t:'Key 3 (frame 15): the second peak',frame:15,say:'The ball loses energy, so it bounces lower each time. Draw it at the top of a smaller arc, to the right of center.',use:{tool:'pen',size:5,layer:'Ink'}},
+  {t:'Key 4 (frame 20): the last contact',frame:20,say:'The final contact near the right edge, with a gentler squash than frame 8.',use:{tool:'pen',size:5,layer:'Ink'}},
+  {t:'Breakdowns: frames 4 and 12',frame:4,say:'Breakdowns are the poses that lock down the arc. Frame 4 sits about a quarter of the way down from the top. It\'s not halfway, because the ball is still moving slowly up there.\nThen tap frame 12 in the timeline. It sits most of the way up toward frame 15. Onion skin shows the neighboring frames in red (before) and blue (after).',use:{tool:'pen',size:5,layer:'Ink'}},
+  {t:'In-betweens 2 to 7: falling',frame:2,say:'Fill in frames 2, 3, 5, 6 and 7. The gaps get bigger as the ball falls: tiny moves near the top, big jumps near the ground.\nOn frame 7, stretch the ball a little taller and thinner. It\'s moving fastest there.',use:{tool:'pen',size:5,layer:'Ink'},tip:'Tap the frames in the timeline at the bottom to jump between them.'},
+  {t:'In-betweens 9 to 14: rising',frame:9,say:'Frame 9 stretches upward as the ball leaves the ground. After that, the gaps shrink as it rises toward frame 15 (ease out). Fill in frames 9, 10, 11, 13 and 14.',use:{tool:'pen',size:5,layer:'Ink'}},
+  {t:'In-betweens 16 to 19: the last drop',frame:16,say:'Copy what you did for frames 2 to 7, over a shorter, lower arc. Stretch the ball a little on frame 19.',use:{tool:'pen',size:5,layer:'Ink'}},
+  {t:'Play and polish',say:'Set Speed to about 12 and press Play. Watch for pops, where one frame jumps too far, and fix the spacing there.\nThe ball should stay the same size except where it squashes and stretches. When you\'re happy, tap Share and send it as a Moving cartoon.',tip:'Watch it from across the room. Timing problems are easier to spot when you aren\'t looking at the details.'}]},
+];
+/* ---------- more courses ---------- */
+const lbl=(c,t,x,y,sz=22,wt=500,col='#5a5a64',al='left')=>{c.font=wt+' '+sz+'px Inter,sans-serif';c.fillStyle=col;c.textAlign=al;c.fillText(t,x,y);c.textAlign='left'};
+const paper=(c,col='#fafafb')=>{c.fillStyle=col;c.fillRect(0,0,W,H)};
+const ell=(c,x,y,rx,ry,fill,stroke,lw=4,rot=0)=>{c.beginPath();c.ellipse(x,y,rx,ry,rot,0,7);if(fill){c.fillStyle=fill;c.fill()}if(stroke){c.lineWidth=lw;c.strokeStyle=stroke;c.stroke()}};
+const ln=(c,pts,col='#151518',lw=4,dash)=>{c.beginPath();pts.forEach((p,i)=>i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]));c.lineWidth=lw;c.strokeStyle=col;c.lineCap='round';c.lineJoin='round';c.setLineDash(dash||[]);c.stroke();c.setLineDash([])};
+async function fontsReady(list){for(const f of list){try{await document.fonts.load(f)}catch(_){}}}
+function refPendulum(c){paper(c);lbl(c,'Pendulum spacing: 12-frame loop',60,70,28,700,'#151518');lbl(c,'Slow at the ends (frames bunch up), fast through the bottom.',60,104,20);
+ const px=600,py=170,L=520;ell(c,px,py,10,10,'#151518');const ang=[-40,-37,-28,-14,0,14,28,37,40];
+ ln(c,[[px,py],[px+Math.sin(-40*Math.PI/180)*L,py+Math.cos(-40*Math.PI/180)*L]],'#c8c8d0',2,[6,8]);
+ c.beginPath();c.arc(px,py,L,(90+40)*Math.PI/180,(90-40)*Math.PI/180,true);c.setLineDash([4,8]);c.strokeStyle='#b0b0b8';c.lineWidth=2;c.stroke();c.setLineDash([]);
+ const fr=[1,2,3,4,5,6,7];const a7=[-40,-34,-20,0,20,34,40];a7.forEach((a,i)=>{const r=a*Math.PI/180,x=px+Math.sin(r)*L,y=py+Math.cos(r)*L;const key=i===0||i===6;ln(c,[[px,py],[x,y]],key?'#3d6bff':'#d0d0d8',key?3:1.5);ell(c,x,y,34,34,key?'#3d6bff':'rgba(21,21,24,.06)',key?'#1e40c8':'#8a8a94',key?3:2);lbl(c,String(i+1),x,y+70,22,key?700:500,key?'#1e40c8':'#5a5a64','center')});
+ lbl(c,'Frames 8 to 12 swing back: 6, 5, 4, 3, 2 (reuse the spacing in reverse).',60,860,20)}
+function bean(c,x,base,w,h,lift=0,col='#3d6bff',lab){ell(c,x,base-h/2-lift,w/2,h/2,col,'#1e40c8',3);ell(c,x-w*.16,base-h*.68-lift,4,7,'#fff');ell(c,x+w*.12,base-h*.68-lift,4,7,'#fff');if(lab)lbl(c,lab,x,base+44,18,500,'#5a5a64','center')}
+function refJump(c){paper(c);lbl(c,'A jump in 6 poses',60,70,28,700,'#151518');lbl(c,'Anticipation sets it up, action happens fast, follow-through settles it.',60,104,20);
+ ln(c,[[60,700],[1140,700]],'#151518',3);const P6=[[140,70,110,0,'1 Stand'],[310,96,70,0,'2 Crouch'],[480,52,150,40,'3 Launch'],[660,72,96,260,'4 Peak'],[850,104,64,0,'5 Land'],[1030,66,118,0,'6 Settle']];
+ P6.forEach(([x,w,h,l,t],i)=>bean(c,x,700,w,h,l,i===1||i===4?'#ff7a1a':'#3d6bff',t));
+ ln(c,[[480,560],[560,470],[660,390],[760,470],[850,600]],'#b0b0b8',2,[5,8]);
+ [[230,'Anticipation','#ff7a1a'],[560,'Action','#3d6bff'],[940,'Follow-through','#13a86b']].forEach(([x,t,col])=>{c.fillStyle=col;c.fillRect(x-90,790,180,6);lbl(c,t,x,830,20,600,col,'center')})}
+function face(c,x,y,r,o){ell(c,x,y,r,r,'#fff','#151518',4);const ex=o.ex||0;const eh=o.eh===undefined?1:o.eh;
+ [-1,1].forEach(s=>{const cx=x+ex*r+s*r*.36*(o.sq||1),cy=y-r*.12;if(eh<.15)ln(c,[[cx-12,cy],[cx+12,cy]],'#151518',4);else ell(c,cx,cy,9,14*eh,'#151518');
+  if(o.brow!==undefined){const a=o.brow*s;ln(c,[[cx-18,cy-30-a*8],[cx+18,cy-30+a*8]],'#151518',4)}});
+ if(o.mouth==='smile')ln(c,[[x+ex*r-30,y+r*.38],[x+ex*r,y+r*.55],[x+ex*r+30,y+r*.38]],'#151518',4);
+ else if(o.mouth==='frown')ln(c,[[x+ex*r-28,y+r*.55],[x+ex*r,y+r*.4],[x+ex*r+28,y+r*.55]],'#151518',4);
+ else if(o.mouth==='o')ell(c,x+ex*r,y+r*.45,12,18,null,'#151518',4);
+ else if(o.mouth==='flat')ln(c,[[x+ex*r-24,y+r*.48],[x+ex*r+24,y+r*.48]],'#151518',4);
+ else if(o.mouth==='wavy')ln(c,[[x+ex*r-30,y+r*.5],[x+ex*r-15,y+r*.42],[x+ex*r,y+r*.5],[x+ex*r+15,y+r*.42],[x+ex*r+30,y+r*.5]],'#151518',4);
+ else if(o.mouth==='smirk')ln(c,[[x+ex*r-26,y+r*.5],[x+ex*r+10,y+r*.5],[x+ex*r+30,y+r*.36]],'#151518',4);
+ if(o.center!==undefined)ln(c,[[x+o.center*r,y-r],[x+o.center*r*1.05,y+r]],'#ff4f79',2,[6,6])}
+function refBlink(c){paper(c);lbl(c,'Blink (top) and head turn (bottom)',60,70,28,700,'#151518');
+ [1,.5,.08,.5,1].forEach((eh,i)=>{face(c,170+i*215,260,80,{eh,mouth:'smile'});lbl(c,'Frame '+(i+1),170+i*215,380,18,500,'#5a5a64','center')});
+ lbl(c,'Hold the open eyes, then close fast: 1 open, 2 half, 3 shut, 4 half, 5 open.',60,430,20);
+ [0,.18,.36,.5].forEach((t,i)=>{face(c,200+i*270,620,100,{ex:t,sq:1-t*.8,mouth:'smile',center:t});lbl(c,['Front','Slight turn','Three-quarter','Near profile'][i],200+i*270,760,18,500,'#5a5a64','center')});
+ lbl(c,'The pink center line curves toward the turn. The features follow it and the far eye gets narrower.',60,830,20)}
+const WALK=[[0,25,30,-25,-35,-20,20],[14,12,-5,-18,-55,-12,12],[0,0,-25,8,8,0,0],[-12,-15,-10,18,-50,12,-12]];
+function stick(c,x,base,p,mir){const [dy,ft,fs,bt,bs,fa,ba]=p;const T=88,S=84,hipY=base-T-S+dy+8;const legs=mir?[[bt,bs,'#3d6bff'],[ft,fs,'#9aa0b0']]:[[ft,fs,'#3d6bff'],[bt,bs,'#9aa0b0']];
+ const d=a=>a*Math.PI/180;const leg=(t,s,col)=>{const kx=x+Math.sin(d(t))*T,ky=hipY+Math.cos(d(t))*T,fx=kx+Math.sin(d(s))*S,fy=ky+Math.cos(d(s))*S;ln(c,[[x,hipY],[kx,ky],[fx,fy],[fx+26,fy]],col,7)};
+ leg(...legs[1]);const sh=hipY-112;const arm=(a,col)=>{ln(c,[[x,sh],[x+Math.sin(d(a))*58,sh+Math.cos(d(a))*58],[x+Math.sin(d(a*1.4+10))*108,sh+Math.cos(d(a*1.4+10))*108]],col,6)};
+ arm(mir?fa:ba,'#9aa0b0');ln(c,[[x,hipY],[x,sh]],'#151518',7);ell(c,x,sh-34,26,26,'#fff','#151518',5);leg(...legs[0]);arm(mir?ba:fa,'#3d6bff')}
+function refWalk(c){paper(c);lbl(c,'Walk cycle: 8 frames',60,70,28,700,'#151518');lbl(c,'Blue = near-side limbs. Frames 5 to 8 repeat 1 to 4 with the legs swapped.',60,104,20);
+ const names=['Contact','Down','Passing','Up'];for(let i=0;i<8;i++){const base=i<4?500:850;const xx=110+(i%4)*290;stick(c,xx+(i<4?0:0),base,WALK[i%4],i>=4);lbl(c,(i+1)+' '+names[i%4],xx,base+32,18,600,'#151518','center')}
+ ln(c,[[40,500],[1160,500]],'#d0d0d8',2);ln(c,[[40,850],[1160,850]],'#d0d0d8',2)}
+async function refBrush(c){paper(c,'#fbf7f0');await fontsReady(['120px Yellowtail']);lbl(c,'Brush script, step by step',60,70,28,700,'#151518');
+ c.font='150px Yellowtail, cursive';c.fillStyle='#1f3a93';c.fillText('hello',90,330);
+ lbl(c,'1. Write it in a single thin line',90,450,20,600,'#151518');ln(c,[[100,560],[130,500],[150,600],[180,520],[210,600],[260,540],[300,600]],'#151518',3);
+ lbl(c,'2. Find every downstroke',480,450,20,600,'#151518');ln(c,[[490,560],[520,500],[540,600],[570,520],[600,600],[650,540],[690,600]],'#151518',3);[[520,500,540,600],[570,520,600,600],[650,540,690,600]].forEach(([a,b,x2,y2])=>ln(c,[[a,b],[x2,y2]],'#ff4f79',6));
+ lbl(c,'3. Thicken them and fill',860,450,20,600,'#151518');ln(c,[[870,560],[900,500],[920,600],[950,520],[980,600],[1030,540],[1070,600]],'#151518',3);[[900,500,920,600],[950,520,980,600],[1030,540,1070,600]].forEach(([a,b,x2,y2])=>ln(c,[[a+5,b],[x2+5,y2]],'#151518',14));
+ lbl(c,'Downstrokes (pen moving down) are thick. Upstrokes and connectors stay thin.',90,700,22)}
+async function refBlock(c){paper(c);await fontsReady(['200px Bungee']);lbl(c,'Block letters with a 3D drop shadow',60,70,28,700,'#151518');
+ c.font='230px Bungee, sans-serif';for(let i=24;i>0;i--){c.fillStyle=i===24?'#151518':'#1e40c8';c.fillText('BOLD',120+i,420+i)}c.fillStyle='#ffcc00';c.fillText('BOLD',120,420);c.lineWidth=6;c.strokeStyle='#151518';c.strokeText('BOLD',120,420);
+ ln(c,[[1000,140],[1080,140],[1080,220]],'#ff7a1a',4);lbl(c,'light',1000,130,18,600,'#ff7a1a');lbl(c,'Shadow goes away from the light',800,600,20,600,'#151518');
+ lbl(c,'1. Skeleton letters in single lines   2. Build even-width blocks around them',60,700,20);lbl(c,'3. Pick one light direction   4. Extrude every corner the same distance   5. Fill: light face, dark side',60,740,20)}
+async function refBubble(c){paper(c);await fontsReady(['200px "Rubik Bubbles"']);lbl(c,'Bubble letters',60,70,28,700,'#151518');
+ c.font='260px "Rubik Bubbles", sans-serif';c.fillStyle='#1e1b4b';c.fillText('POP',150,470);const g=c.createLinearGradient(0,250,0,450);g.addColorStop(0,'#ff8ad8');g.addColorStop(1,'#8c52ff');c.fillStyle=g;c.fillText('POP',135,455);
+ c.fillStyle='rgba(255,255,255,.85)';[[205,300],[475,300],[745,300]].forEach(([x,y])=>{ell(c,x,y,22,10,'rgba(255,255,255,.85)',null,0,-.6);ell(c,x+28,y-16,6,6,'rgba(255,255,255,.85)')});
+ lbl(c,'1. Skeleton   2. Puffy outline around it   3. Let letters overlap   4. Erase hidden lines',60,640,20);lbl(c,'5. Shine marks on the same side   6. Offset shadow   7. Color top to bottom',60,680,20);
+ ln(c,[[120,800],[120,740],[160,740],[160,770],[120,770]],'#151518',3);ell(c,300,770,50,40,null,'#151518',3);ln(c,[[300,730],[300,810]],'#c0c0c8',2,[4,6])}
+async function refDeco(c){paper(c,'#fbf7f0');await fontsReady(['200px Rye']);lbl(c,'Decorative lettering',60,70,28,700,'#151518');
+ c.font='240px Rye, serif';c.fillStyle='#7b1e3a';c.fillText('Joy',330,430);c.lineWidth=3;c.strokeStyle='#ffd37a';c.strokeText('Joy',330,430);
+ ln(c,[[200,470],[300,500],[420,480],[520,510],[640,480],[760,500],[880,470]],'#7b1e3a',4);[[180,470],[900,470]].forEach(([x,y])=>{c.beginPath();c.arc(x,y-20,20,0,5);c.strokeStyle='#7b1e3a';c.lineWidth=4;c.stroke()});
+ [[260,200],[900,210]].forEach(([x,y])=>{for(let i=0;i<5;i++){const a=i*1.256;ell(c,x+Math.cos(a)*18,y+Math.sin(a)*18,10,5,'#13a86b',null,0,a)}ell(c,x,y,7,7,'#ffcc00')});
+ lbl(c,'Inline: a thin light line inside thick strokes.  Fill patterns: stripes, dots, gradients.',60,650,20);lbl(c,'Flourishes: swashes that extend a letter\'s stroke.  Ornaments: leaves, stars, banners.',60,690,20)}
+function refShapes(c){paper(c);lbl(c,'Shape language',60,70,28,700,'#151518');
+ ell(c,220,420,130,130,'#ffd1a4','#151518',4);ell(c,175,390,10,14,'#151518');ell(c,265,390,10,14,'#151518');ln(c,[[180,455],[220,480],[260,455]],'#151518',4);ell(c,220,600,90,70,'#ffb3c7','#151518',4);lbl(c,'Circles: friendly, soft, safe',220,740,20,600,'#151518','center');
+ c.fillStyle='#9fb3ff';c.fillRect(470,280,260,260);c.lineWidth=4;c.strokeStyle='#151518';c.strokeRect(470,280,260,260);ln(c,[[530,370],[580,385]],'#151518',6);ln(c,[[670,370],[620,385]],'#151518',6);ell(c,560,410,8,8,'#151518');ell(c,640,410,8,8,'#151518');ln(c,[[560,470],[640,470]],'#151518',5);c.fillStyle='#3d6bff';c.fillRect(500,540,200,150);c.strokeRect(500,540,200,150);lbl(c,'Squares: strong, stable, reliable',600,740,20,600,'#151518','center');
+ c.beginPath();c.moveTo(980,230);c.lineTo(1100,560);c.lineTo(860,560);c.closePath();c.fillStyle='#b6e3a8';c.fill();c.stroke();ln(c,[[930,430],[965,445]],'#151518',5);ln(c,[[1030,430],[995,445]],'#151518',5);ln(c,[[950,500],[1000,505],[1030,485]],'#151518',4);c.beginPath();c.moveTo(980,560);c.lineTo(1060,700);c.lineTo(900,700);c.closePath();c.fillStyle='#13a86b';c.fill();c.stroke();lbl(c,'Triangles: sharp, sneaky, dynamic',980,740,20,600,'#151518','center');
+ lbl(c,'Mix them: a mostly-circle character with one triangle detail reads friendly but mischievous.',60,830,20)}
+function refHero(c){paper(c);lbl(c,'Hero proportions: 8 heads tall',60,70,28,700,'#151518');const top=110,u=88;
+ for(let i=0;i<=8;i++){ln(c,[[120,top+i*u],[480,top+i*u]],'#e0e0e6',1.5);if(i<8)lbl(c,String(i+1),95,top+i*u+52,18,600,'#8a8a94','center')}
+ const x=300;ell(c,x,top+44,30,40,'#ffd1a4','#151518',3);ln(c,[[x-95,top+u*1.5],[x+95,top+u*1.5]],'#151518',5);c.beginPath();c.moveTo(x-95,top+u*1.5);c.lineTo(x+95,top+u*1.5);c.lineTo(x+48,top+u*3.6);c.lineTo(x-48,top+u*3.6);c.closePath();c.fillStyle='#3d6bff';c.fill();c.stroke();
+ ln(c,[[x-95,top+u*1.5],[x-120,top+u*3.2],[x-115,top+u*4.2]],'#151518',10);ln(c,[[x+95,top+u*1.5],[x+120,top+u*3.2],[x+115,top+u*4.2]],'#151518',10);
+ ln(c,[[x-30,top+u*3.9],[x-45,top+u*6],[x-50,top+u*7.9]],'#151518',12);ln(c,[[x+30,top+u*3.9],[x+45,top+u*6],[x+50,top+u*7.9]],'#151518',12);
+ c.beginPath();c.moveTo(x,top+u*1.8);c.lineTo(x+22,top+u*2.25);c.lineTo(x,top+u*2.7);c.lineTo(x-22,top+u*2.25);c.closePath();c.fillStyle='#ffcc00';c.fill();
+ lbl(c,'Shoulders about 3 heads wide, hips narrower, long legs.',540,160,20);lbl(c,'Emblem ideas:',540,240,20,600,'#151518');
+ const em=[[640,330],[800,330],[960,330]];ell(c,640,330,50,50,'#ff3b30','#151518',3);c.fillStyle='#ffcc00';c.font='700 50px Inter';c.textAlign='center';c.fillText('★',640,348);c.textAlign='left';
+ c.beginPath();c.moveTo(760,285);c.lineTo(840,285);c.lineTo(840,330);c.quadraticCurveTo(840,370,800,385);c.quadraticCurveTo(760,370,760,330);c.closePath();c.fillStyle='#3d6bff';c.fill();c.stroke();
+ ln(c,[[975,280],[945,335],[975,335],[940,390]],'#ffcc00',10);
+ lbl(c,'Silhouette test: fill your hero solid black.',540,480,20,600,'#151518');lbl(c,'If you can still tell who it is, the design works.',540,512,20);
+ c.fillStyle='#151518';c.beginPath();c.ellipse(700,620,22,28,0,0,7);c.fill();c.beginPath();c.moveTo(640,660);c.lineTo(760,660);c.lineTo(820,800);c.lineTo(580,800);c.closePath();c.fill();
+ lbl(c,'Palette: 2 main colors + 1 accent.',540,860,20)}
+function refCritter(c){paper(c,'#fbf7f0');lbl(c,'Storybook character: Bramble the hedgehog (original)',60,70,28,700,'#151518');const x=420,y=500;
+ c.beginPath();for(let i=0;i<=40;i++){const a=Math.PI*.85+i/40*Math.PI*1.3,r=i%2?170:205;c.lineTo(x+Math.cos(a)*r,y+Math.sin(a)*r*.9)}c.closePath();c.fillStyle='#8d5524';c.fill();c.lineWidth=4;c.strokeStyle='#4a2511';c.stroke();
+ ell(c,x+60,y+40,135,125,'#f6d0b1','#4a2511',4);ell(c,x+20,y+20,16,22,'#151518');ell(c,x+110,y+20,16,22,'#151518');ell(c,x+24,y+12,5,6,'#fff');ell(c,x+114,y+12,5,6,'#fff');ell(c,x+68,y+65,14,10,'#3e2723');ell(c,x-10,y+70,18,10,'rgba(255,79,121,.4)');ell(c,x+140,y+70,18,10,'rgba(255,79,121,.4)');
+ c.fillStyle='#c0392b';c.fillRect(x-60,y+150,240,36);c.fillRect(x+120,y+150,36,110);
+ lbl(c,'Head and body nearly the same size',760,300,20);lbl(c,'Eyes set low and wide = younger, sweeter',760,350,20);lbl(c,'Soft round shapes, no sharp corners',760,400,20);lbl(c,'One prop that tells a story (the scarf)',760,450,20);lbl(c,'Warm, muted palette with one accent',760,500,20)}
+function refExpr(c){paper(c);lbl(c,'Expression sheet',60,70,28,700,'#151518');const L=[['Happy',{mouth:'smile',brow:-.4}],['Sad',{mouth:'frown',brow:-1.2,eh:.8}],['Angry',{mouth:'flat',brow:1.3,eh:.7}],['Surprised',{mouth:'o',brow:-1,eh:1.3}],['Worried',{mouth:'wavy',brow:-1.5}],['Sly',{mouth:'smirk',brow:.6,eh:.45}]];
+ L.forEach(([n,o],i)=>{const x=220+(i%3)*380,y=300+Math.floor(i/3)*360;face(c,x,y,110,o);lbl(c,n,x,y+160,22,600,'#151518','center')});lbl(c,'Eyebrows do most of the work. Change them first, then the mouth.',60,860,20)}
+
+COURSES.find(x=>x.id==='anim20').name='Animation 1: Bouncing Ball';
+COURSES.find(x=>x.id==='calligraphy').name='Italic Calligraphy';
+COURSES.push(
+ {id:'pendulum',track:'Animation',name:'Animation 2: Pendulum Timing',blurb:'Make a swing feel heavy and natural with easing, then loop it.',skills:['Easing in and out','Arcs','Making a seamless loop'],mins:25,ref:refPendulum,anim:true,frames:12,layers:['Color','Ink'],steps:[
+  {t:'Why a pendulum?',say:'A pendulum moves fastest at the bottom and stops for an instant at each end. That slow-fast-slow rhythm is called easing, and it\'s in almost every natural movement.\nTap Create 12 frames. You\'ll draw one full swing over 7 frames, then reuse it to swing back.',act:{label:'Create 12 frames',do:'frames',n:12}},
+  {t:'Draw the pivot and the left end (frame 1)',frame:1,say:'Draw a small dot near the top center for the pivot. Then draw the rod and a round weight (the bob), swung up to the left.\nCopy the pivot dot exactly onto every frame, because it never moves.',use:{tool:'pen',size:5,opac:100,layer:'Ink',color:'#151518'}},
+  {t:'The right end (frame 7)',frame:7,say:'Draw the mirror image: the bob swung up to the right at the same height. Frames 1 and 7 are your keys.',use:{tool:'pen',size:5,layer:'Ink'}},
+  {t:'The bottom (frame 4)',frame:4,say:'Straight down. Frame 4 is the halfway point in time, and the bob is moving fastest here.',use:{tool:'pen',size:5,layer:'Ink'}},
+  {t:'Ease out of the ends (frames 2, 3, 5, 6)',frame:2,say:'Frame 2 barely moves away from frame 1. Frame 3 moves a lot more. Mirror that for 5 and 6: a big move, then a tiny one into frame 7.\nKeep the bob on the arc, with the rod always the same length. Onion skin shows the frames on either side.',use:{tool:'pen',size:5,layer:'Ink'},tip:'Spacing for each half: tiny, medium, big. Then big, medium, tiny.'},
+  {t:'Swing back (frames 8 to 12)',frame:8,say:'Use Copy on frames to save time: frame 8 matches frame 6, 9 matches 5, 10 matches 4, 11 matches 3, and 12 matches 2. Then the loop jumps back to frame 1 smoothly.',use:{tool:'pen',size:5,layer:'Ink'}},
+  {t:'Play and fill',say:'Set Speed to about 12 and press Play. If the swing hitches at the ends, make frames 2 and 6 even closer to the ends. Then fill the bob on the Color layer in each frame.',tip:'Bonus: add a second, smaller pendulum hanging from the bob, and have it lag a frame behind. That\'s called overlapping action.'}]},
+ {id:'jump',track:'Animation',name:'Animation 3: Anticipation and Follow-through',blurb:'Animate a bean character jumping, with the wind-up before and the settle after.',skills:['Anticipation','Squash and stretch on a character','Follow-through and settling'],mins:40,ref:refJump,anim:true,frames:16,layers:['Color','Ink'],steps:[
+  {t:'The three parts of any action',say:'Every action has three parts. Anticipation is the wind-up: a crouch before a jump. Action is the move itself, which is fast. Follow-through is the landing and settling.\nSkip anticipation and the move feels like a glitch. Skip follow-through and it stops like a robot. Tap Create 16 frames.',act:{label:'Create 16 frames',do:'frames',n:16}},
+  {t:'Frame 1: standing',frame:1,say:'Draw a bean shape standing on a ground line, taller than it is wide. Give it two dot eyes so you can see which way it faces. Copy the ground line onto every frame.',use:{tool:'pen',size:5,opac:100,layer:'Ink',color:'#151518'}},
+  {t:'Frames 2 to 4: anticipation',frame:4,say:'On frame 4, squash the bean down: wider and shorter, with its eyes squinting a little. Frames 2 and 3 slowly ease into that crouch.\nA deeper crouch makes for a bigger jump.',use:{tool:'pen',size:5,layer:'Ink'}},
+  {t:'Frame 5: launch',frame:5,say:'Stretch it tall and thin, just leaving the ground. This is the fastest frame, so jump a long way from frame 4. One frame of stretch is enough.',use:{tool:'pen',size:5,layer:'Ink'}},
+  {t:'Frames 6 to 9: in the air',frame:8,say:'The peak is frame 8. Back at its normal shape, maybe tucked slightly. Spacing gets close at the top: frames 7, 8 and 9 hardly move. Fill in 6, 7 and 9 along the arc.',use:{tool:'pen',size:5,layer:'Ink'}},
+  {t:'Frames 10 to 12: the fall and landing',frame:12,say:'Frames 10 and 11 fall faster and faster, and 11 stretches a bit. Frame 12 hits the ground with a big squash, wider than the crouch was.',use:{tool:'pen',size:5,layer:'Ink'}},
+  {t:'Frames 13 to 16: settle',frame:14,say:'Frame 13 springs up a little too tall (overshoot). Frame 14 dips slightly. Frames 15 and 16 settle back to the standing shape.\nThat little wobble is follow-through, and it\'s what makes the bean feel like it has weight.',use:{tool:'pen',size:5,layer:'Ink'}},
+  {t:'Play and judge',say:'Play at speed 12. Does the crouch read? Does the landing feel heavy? Hold the crouch one frame longer if the jump feels rushed. Then color it on the Color layer.'}]},
+ {id:'blink',track:'Animation',name:'Animation 4: Blink and Head Turn',blurb:'Your first character acting: a natural blink and a turn of the head.',skills:['Blink timing','Turning a head in 3D','Arcs in small motions'],mins:35,ref:refBlink,anim:true,frames:12,layers:['Color','Ink'],steps:[
+  {t:'Setup',say:'Small moves bring characters to life. You\'ll animate a face that blinks, then turns to look to the side. Tap Create 12 frames.',act:{label:'Create 12 frames',do:'frames',n:12}},
+  {t:'Frame 1: the front-facing head',frame:1,say:'Draw a circle head with a light vertical center line and a horizontal eye line. Put two eyes on the eye line, the same distance from the center line, plus a simple smile.',use:{tool:'pen',size:5,opac:100,layer:'Ink',color:'#151518'}},
+  {t:'Frames 2 to 4: hold, then the blink',frame:3,say:'Copy frame 1 onto frame 2 (a hold). Frame 3 has the eyes half closed and frame 4 has them fully shut, just thin lines. Blinks close fast.',use:{tool:'pen',size:5,layer:'Ink'},tip:'A real blink takes 3 to 5 frames. Any longer and it looks sleepy.'},
+  {t:'Frames 5 and 6: open again',frame:5,say:'Frame 5 is half open and frame 6 is fully open. Opening can be one frame slower than closing.',use:{tool:'pen',size:5,layer:'Ink'}},
+  {t:'Frames 7 to 12: the turn',frame:9,say:'Move the center line toward the side the head is turning to, and let it curve around the ball of the head. Shift both eyes along with it, and make the far eye narrower.\nUse small steps: frame 7 barely moves, frames 8 to 10 move the most, and 11 and 12 ease to a stop at three-quarter view.',use:{tool:'pen',size:5,layer:'Ink'}},
+  {t:'Add a dip',say:'Heads don\'t turn in a straight line. They dip slightly in the middle of the turn. Nudge frames 9 and 10 down a few pixels and play again to feel the difference.'},
+  {t:'Play it',say:'Play at about 10 fps. Try putting the blink in the middle of the turn instead. Animators often blink during a turn because it hides the change and feels natural.'}]},
+ {id:'walk',track:'Animation',name:'Animation 5: Walk Cycle',blurb:'The rite of passage: an 8-frame walk that loops forever.',skills:['Contact, down, passing and up poses','Weight shift (the bounce)','Opposite arm and leg swing'],mins:50,ref:refWalk,anim:true,frames:8,layers:['Color','Ink'],steps:[
+  {t:'How a walk works',say:'A walk is a controlled fall. The body tips forward and a leg catches it. A step has four poses: contact (heel hits the ground), down (knee bends and takes the weight), passing (the back leg swings past) and up (pushing off, body at its highest).\nTwo steps make a cycle, so 8 frames. Tap Create 8 frames.',act:{label:'Create 8 frames',do:'frames',n:8}},
+  {t:'Frame 1: contact',frame:1,say:'Draw a stick figure side-on: a head circle, a spine, hips and two legs in a wide stride. The front heel is touching the ground and the back toe is pushing off. The arms swing opposite to the legs, so the front arm goes with the back leg.\nThis is the widest pose.',use:{tool:'pen',size:5,opac:100,layer:'Ink',color:'#151518'}},
+  {t:'Frame 5: contact, other side',frame:5,say:'The same pose with the legs and arms swapped. Draw the near-side limbs in one color and the far-side limbs in another so you don\'t mix them up.',use:{tool:'pen',size:5,layer:'Ink'},cols:['#151518','#3d6bff','#9aa0b0']},
+  {t:'Frames 2 and 6: down',frame:2,say:'The front knee bends as it takes the weight, and the whole body drops to its lowest point. Draw frame 2, then frame 6 as its mirror.',use:{tool:'pen',size:5,layer:'Ink'}},
+  {t:'Frames 3 and 7: passing',frame:3,say:'The standing leg is straight under the body. The other leg is bent and swinging past it, and the arms are close to the body. Draw 3, then mirror for 7.',use:{tool:'pen',size:5,layer:'Ink'}},
+  {t:'Frames 4 and 8: up',frame:4,say:'The standing leg pushes up onto its toe, which puts the body at its highest point. The swinging leg reaches forward, ready to land on the next contact. Draw 4, then mirror for 8.',use:{tool:'pen',size:5,layer:'Ink'}},
+  {t:'Check the bounce',say:'Play at about 8 fps. The head should go up and down on every step: low on down, high on up. If it glides, push frames 2 and 6 lower and frames 4 and 8 higher.',tip:'Personality comes from tweaks: a big bounce is happy, no bounce is sneaky, and dragging feet look tired.'},
+  {t:'Give them a body',say:'Once the stick walk works, draw over it on a new layer with shapes for the torso, hips and limbs. Hide the stick layer when you\'re done. Every pro animator works this way: motion first, then the drawing.'}]},
+ {id:'brush',track:'Lettering',name:'Brush Script (Faux Calligraphy)',blurb:'Get the flowing brush-pen look with any pen by thickening the downstrokes.',skills:['Monoline script','Finding downstrokes','Consistent thickening and connecting letters'],mins:25,ref:refBrush,layers:['Guidelines','Sketch','Ink'],locked:['Guidelines'],steps:[
+  {t:'The trick',say:'Real brush lettering uses pressure, pressing hard on the way down and light on the way up. Faux calligraphy fakes it: write the word in a thin line, then add weight to every downstroke by hand. It works with any brush.\nTap Add guidelines.',act:{label:'Add guidelines',do:'guides'}},
+  {t:'Write in monoline',say:'On the Sketch layer, write "hello" in loose, joined cursive with an even, thin line. Lean it forward and let the letters touch the solid lines.',use:{tool:'pen',size:4,opac:100,layer:'Sketch',color:'#9aa0b0'}},
+  {t:'Find the downstrokes',say:'Trace the letters with your finger in the air. Every time your pen moved down, that\'s a downstroke. In "hello": the long stroke of the h, the right side of its arch, the back of the e, both l\'s, and the left side of the o.'},
+  {t:'Thicken and ink',say:'On the Ink layer, go over the word. For each downstroke, draw a second line beside it on the same side (usually the left), then fill the gap. Keep upstrokes and connectors thin.',use:{tool:'pen',size:4,layer:'Ink',color:'#1f3a93'},cols:['#1f3a93','#151518','#7b1e3a'],tip:'Make every thick stroke the same width. Uneven weight is what makes lettering look amateur.'},
+  {t:'Polish',say:'Hide the Sketch layer. Tidy any spots where thick meets thin, and round off the ends. Add a little flourish on the first or last letter.'},
+  {t:'Try a real word',say:'Pick something you\'d put on a card: "thank you", "cheers", or a name. Use the Idea generator if you\'re stuck.'}]},
+ {id:'block',track:'Lettering',name:'Block Letters with a 3D Shadow',blurb:'Chunky poster letters that jump off the page.',skills:['Even stroke weight','One light direction','Extrusion and shading'],mins:30,ref:refBlock,layers:['Guidelines','Skeleton','Letters','Shadow'],locked:['Guidelines'],steps:[
+  {t:'Skeleton',say:'Tap Add guidelines. On the Skeleton layer, write BOLD in simple single-line capitals between the dashed lines, leaving wide gaps between letters.',act:{label:'Add guidelines',do:'guides'},use:{tool:'pen',size:3,opac:100,layer:'Skeleton',color:'#9aa0b0'}},
+  {t:'Build the blocks',say:'On the Letters layer, draw an outline around each skeleton stroke, the same distance on both sides, so every stroke is the same thickness. Square off the corners. Then hide the Skeleton layer.',use:{tool:'pen',size:5,layer:'Letters',color:'#151518'}},
+  {t:'Choose the light',say:'Decide where the light comes from, say the top left. The shadow then falls down and to the right. Every letter has to agree.'},
+  {t:'Extrude',say:'On the Shadow layer, draw a short diagonal line down and to the right from each outer corner, all the same length and angle. Then join the ends of those lines with lines parallel to the letter edges.',use:{tool:'pen',size:5,layer:'Shadow',color:'#151518'},tip:'Skip any corner whose extrusion would be hidden behind the letter itself.'},
+  {t:'Color',say:'Fill the letter faces with a bright color and the extruded sides with a darker shade of a related color. Add a thin white highlight line along the top-left edges.',use:{tool:'fill',layer:'Letters',color:'#ffcc00'},cols:['#ffcc00','#3d6bff','#1e40c8','#ffffff']},
+  {t:'Push it',say:'Try a second shadow (an offset solid shape behind everything), or stripes on the letter faces. Posters love both.'}]},
+ {id:'bubble',track:'Lettering',name:'Bubble Letters',blurb:'Puffy, overlapping, glossy letters with real volume.',skills:['Puffy outlines','Overlapping letters','Shine and shadow for volume'],mins:25,ref:refBubble,layers:['Guidelines','Skeleton','Letters','Color'],locked:['Guidelines'],steps:[
+  {t:'Skeleton',say:'Tap Add guidelines, then write POP in single-line capitals on the Skeleton layer. Bubble letters swell, so leave less space between letters than you think.',act:{label:'Add guidelines',do:'guides'},use:{tool:'pen',size:3,opac:100,layer:'Skeleton',color:'#9aa0b0'}},
+  {t:'Puff it up',say:'On the Letters layer, draw a rounded, swollen outline around each letter, as if it had been inflated. Ends turn into round blobs, and inside spaces like the hole in the P shrink to small ovals.',use:{tool:'pen',size:5,layer:'Letters',color:'#151518'}},
+  {t:'Overlap',say:'Let each letter sit slightly in front of the next one. Erase the outline of the back letter where the front one covers it. Overlap makes the word feel like one solid object.',use:{tool:'eraser',size:8,layer:'Letters'}},
+  {t:'Color with a gradient',say:'On the Color layer (which sits under Letters), brush pink across the tops and purple across the bottoms with the Airbrush, staying inside the letters.',use:{tool:'soft',size:50,opac:70,layer:'Color',color:'#ff8ad8'},cols:['#ff8ad8','#8c52ff','#3ec7ff','#ffcc00']},
+  {t:'Shine and shadow',say:'Add a white oval shine and a small dot near the top left of every letter, always on the same side. Then add a dark offset shadow behind the whole word, down and to the right.',use:{tool:'pen',size:6,layer:'Letters',color:'#ffffff'}},
+  {t:'Remix',say:'Try drips, or sticker style (a thick white outline around the whole word), or a spiky "comic burst" behind it.'}]},
+ {id:'deco',track:'Lettering',name:'Decorative Lettering',blurb:'Inlines, fill patterns, flourishes and ornaments that make lettering feel hand-crafted.',skills:['Serif letterforms','Inlines and fill patterns','Flourishes and ornaments'],mins:35,ref:refDeco,layers:['Guidelines','Sketch','Ink','Decor'],locked:['Guidelines'],steps:[
+  {t:'Pick a word and a style',say:'Short words work best, like Joy, Love, or a name. Tap Add guidelines, then sketch the word on the Sketch layer with wedge-shaped serifs (small feet) on the stroke ends.',act:{label:'Add guidelines',do:'guides'},use:{tool:'pen',size:3,opac:100,layer:'Sketch',color:'#9aa0b0'}},
+  {t:'Ink with weight',say:'On the Ink layer, build each letter with thick main strokes and thin hairlines, then fill them. Keep the serifs crisp.',use:{tool:'pen',size:5,layer:'Ink',color:'#7b1e3a'},cols:['#7b1e3a','#151518','#0d6b45']},
+  {t:'Inline',say:'On the Decor layer, draw a thin line in a light color down the middle of each thick stroke. It instantly looks like sign painting.',use:{tool:'pen',size:2,layer:'Decor',color:'#ffd37a'}},
+  {t:'Flourishes',say:'Pull a long swash out from the first or last letter, curving under the word. A flourish should feel like it grew out of the letter, so let it start thin, swell, and end in a curl.',use:{tool:'pen',size:4,layer:'Decor',color:'#7b1e3a'}},
+  {t:'Ornaments',say:'Add small balanced details: leaves on the swash, stars, dots, or a banner behind the word. Keep them smaller than the letters, because the word is still the star.',use:{tool:'pen',size:3,layer:'Decor'}},
+  {t:'Finish',say:'Hide the Sketch layer and check the balance: squint, and the word should read first and the decoration second.'}]},
+ {id:'shapes',track:'Characters',name:'Shape Language',blurb:'How designers use circles, squares and triangles to tell you who a character is before they say a word.',skills:['What circles, squares and triangles say','Building characters from one main shape','Mixing shapes for complexity'],mins:30,ref:refShapes,layers:['Sketch','Ink','Color'],steps:[
+  {t:'Shapes have personalities',say:'Audiences read shapes instantly. Circles say soft, friendly and safe. Squares say strong, stable and dependable. Triangles say sharp, dangerous, dynamic or sneaky.\nYou\'ll design three original characters, each built mostly from one shape.'},
+  {t:'The circle character',say:'On the Sketch layer, build a character whose head, body and hands are all circles and ovals. Give it big round eyes and a small smile. Who is this? A baker? A sidekick?',use:{tool:'pen',size:4,opac:100,layer:'Sketch',color:'#9aa0b0'}},
+  {t:'The square character',say:'Next to it, build one from rectangles: a blocky head, a wide torso, thick limbs and flat brows. Even the stance should be square: feet apart and planted.',use:{tool:'pen',size:4,layer:'Sketch'}},
+  {t:'The triangle character',say:'Now build one from triangles: a pointed chin, angled eyebrows, spiky hair and narrow feet. Lean the whole body at an angle.',use:{tool:'pen',size:4,layer:'Sketch'}},
+  {t:'Mix one shape in',say:'Pick your favorite and add one detail from a different shape family: a triangle grin on the circle character, or round eyes on the triangle one. Notice how it changes who they are.'},
+  {t:'Ink and color',say:'Ink the three characters on the Ink layer and color them on the Color layer. Use warm, soft colors for the circle character, solid ones for the square, and cool or contrasting ones for the triangle.',use:{tool:'pen',size:5,layer:'Ink',color:'#151518'}}]},
+ {id:'hero',track:'Characters',name:'Design an Original Superhero',blurb:'From power idea to finished design: proportions, costume, emblem, colors and the silhouette test.',skills:['Heroic proportions (8 heads tall)','Costume and emblem design','Color schemes and the silhouette test'],mins:60,ref:refHero,layers:['Sketch','Ink','Color','Details'],steps:[
+  {t:'Concept first',say:'Write three things in the corner of the canvas: a power, a personality and a weakness. "Controls plants, gentle, allergic to pollen" makes a far more interesting hero than "super strong."\nThen pick a name that hints at the power. Make it original, not an existing hero.',use:{tool:'pen',size:3,opac:100,layer:'Sketch',color:'#9aa0b0'}},
+  {t:'Proportions',say:'Heroes are drawn about 8 heads tall (real people are about 7.5). Mark 8 evenly spaced lines down the canvas. The head fills the top section, the chest ends around 2.5, the hips sit at 4, and the knees at 6.',use:{tool:'pen',size:3,layer:'Sketch'},tip:'Shoulders about 3 heads wide make a classic heroic build. Change the ratios to change the personality.'},
+  {t:'A confident pose',say:'Sketch a simple mannequin with a slight twist: weight on one leg, hips tilted one way and shoulders the other. This is called contrapposto. Fists on hips or one arm raised both read as heroic.',use:{tool:'pen',size:3,layer:'Sketch'}},
+  {t:'Costume shapes',say:'Design the costume over the mannequin. Take one shape idea from the power (leaf shapes for a plant hero, zigzags for electricity) and repeat it in three places: the collar, the belt, and the boot tops.\nBig shapes first, small details last.',use:{tool:'pen',size:3,layer:'Sketch'}},
+  {t:'The emblem',say:'Design a chest emblem that could be drawn by a kid in 5 seconds. Use a simple outer shape (a circle, shield or diamond) with one symbol inside.',use:{tool:'pen',size:4,layer:'Ink',color:'#151518'}},
+  {t:'Ink',say:'Ink the final lines on the Ink layer. Use thicker lines on the outside silhouette and thinner ones inside, which makes the figure pop.',use:{tool:'pen',size:5,layer:'Ink',color:'#151518'}},
+  {t:'Color scheme',say:'Choose 2 main colors and 1 accent. Complementary pairs (opposite on the color wheel) feel bold. Use the Wheel tab to find them. Fill on the Color layer.',use:{tool:'fill',layer:'Color'},cols:['#3d6bff','#ffcc00','#ff3b30','#13a86b','#8c52ff','#ff7a1a']},
+  {t:'Silhouette test',say:'Duplicate the frame with Copy, then fill the whole hero solid black on the new frame. Can you still tell who it is? If not, push the cape, the hair or the emblem shape further. Delete the test frame when you\'re done.'}]},
+ {id:'critter',track:'Characters',name:'Storybook Animal Character',blurb:'Design a warm, original picture-book animal with a story in its details.',skills:['Cute proportions','Soft storybook shapes','Props and color that tell a story'],mins:40,ref:refCritter,layers:['Sketch','Ink','Color','Texture'],steps:[
+  {t:'Pick an animal and a story',say:'Choose an animal and give it one story detail: a hedgehog who knits, an owl who\'s afraid of the dark, a turtle mail carrier. The detail will become a prop.'},
+  {t:'Cute proportions',say:'Draw a big head and a small body, roughly the same size as each other. Set the eyes low and wide on the face, which reads as young and sweet. Keep the limbs short and simple.',use:{tool:'pen',size:3,opac:100,layer:'Sketch',color:'#9aa0b0'}},
+  {t:'Soft shapes',say:'Picture books avoid sharp corners. Round off everything, even spikes and ears. Make the outline a little wobbly, like a hand-drawn line.',use:{tool:'pen',size:3,layer:'Sketch'}},
+  {t:'The prop',say:'Add the prop that tells the story: a scarf, a satchel, a tiny lantern. Make it a different color family from the animal so it stands out.',use:{tool:'pen',size:3,layer:'Sketch'}},
+  {t:'Ink softly',say:'Ink in a warm dark brown instead of black. It\'s gentler and feels like print.',use:{tool:'pen',size:4,layer:'Ink',color:'#4a2511'}},
+  {t:'Watercolor-style color',say:'Use the Airbrush at low See-through on the Color layer. Lay a light wash first, then build up the shadows on one side. Leave small white gaps near the edges, which looks like watercolor.',use:{tool:'soft',size:40,opac:40,layer:'Color',color:'#c68642'},cols:['#c68642','#f6d0b1','#8d5524','#c0392b','#13a86b']},
+  {t:'Texture',say:'On the Texture layer, tilt the Pencil and shade lightly with the Crayon (or just use the Crayon) to add grain in the shadows. Picture-book art loves a little paper texture.',use:{tool:'crayon',size:10,opac:35,layer:'Texture',color:'#4a2511'}}]},
+ {id:'expr',track:'Characters',name:'Expression Sheet',blurb:'Make one face show six emotions, the way animation studios do.',skills:['How eyebrows drive emotion','Eye and mouth shapes','Staying on model'],mins:30,ref:refExpr,layers:['Sketch','Ink'],steps:[
+  {t:'Set up the sheet',say:'Draw 6 identical head circles in two rows of three, with an eye line and a center line on each. Use one face design for all six. That\'s called staying on model.',use:{tool:'pen',size:3,opac:100,layer:'Sketch',color:'#9aa0b0'}},
+  {t:'Happy',say:'Brows relaxed and raised slightly, eyes normal or squinting from cheeks pushing up, and a wide upturned mouth.',use:{tool:'pen',size:4,layer:'Ink',color:'#151518'}},
+  {t:'Sad',say:'The inner ends of the brows rise and the outer ends drop. The eyelids droop and the mouth turns down. Tilting the head down helps too.',use:{tool:'pen',size:4,layer:'Ink'}},
+  {t:'Angry',say:'The brows slam down and in toward the nose, and the eyes narrow. Try a flat or tight mouth, or teeth showing.',use:{tool:'pen',size:4,layer:'Ink'}},
+  {t:'Surprised',say:'Brows way up, eyes wide with the pupils small, and an O-shaped mouth.',use:{tool:'pen',size:4,layer:'Ink'}},
+  {t:'Worried and Sly',say:'Worried: the brows angle up in the middle and the mouth wobbles. Sly: one brow up, half-closed eyes, and a smirk that pulls to one side.',use:{tool:'pen',size:4,layer:'Ink'}},
+  {t:'Test it',say:'Cover the mouths with your hand. Can you still read each emotion? If yes, your brows are doing their job. Push the weakest one further.'}]}
+);
+const TRACKS=[['Animation',['anim20','pendulum','jump','blink','walk']],['Lettering',['calligraphy','brush','block','bubble','deco']],['Characters',['shapes','hero','critter','expr']],['Painting',['landscape']]];
+/* idea generator */
+const IDEAS={
+ Character:{a:['a retired superhero','a shy dragon','a robot gardener','a fox detective','an owl librarian','a skateboarding grandma','a cactus in love','a time-traveling cat','a tiny knight','a monster afraid of the dark','a jazz-playing octopus','a moth who loves lamps','a pirate captain who gets seasick','a sloth delivery driver','a ghost who runs a bakery'],b:['on their day off','in winter clothes','meeting their hero','after losing a bet','on the first day of a new job','with their pet','in a superhero costume','as a storybook character','in three different moods','as a villain version of themselves']},
+ Scene:{a:['a lighthouse','a treehouse hotel','a moon bakery','a city made of books','a greenhouse on Mars','a night market','a sunken ship','a mountain cabin','a rooftop garden','a train through the clouds','a desert oasis','a library at midnight'],b:['at sunrise','in the rain','in a snow globe','during a thunderstorm','lit only by lanterns','seen from above','in autumn','at golden hour','under the northern lights','reflected in a puddle']},
+ Lettering:{a:['Hello','Dream big','Coffee first','Good vibes','Adventure awaits','Thank you','Happy birthday','Stay curious','Home sweet home','Weekend','Be kind','Make art','Your own name','Today is good'],b:['as bubble letters','in brush script','as 3D block letters','in italic calligraphy','with decorative flourishes','as a vintage sign','in neon tube letters','with a different style for each word']},
+ Animation:{a:['a ball bouncing into a bucket','a leaf falling with a sway','a candle flame flicker loop','a character waving hello','a heart beating','a fish swimming across','a jack-in-the-box popping','raindrops splashing','a door opening and a face peeking','an eye blinking then winking','a paper plane loop-the-loop','a cat stretching'],b:['in 8 frames','in 12 frames','as a seamless loop','with squash and stretch','with anticipation before the move','at two different speeds']},
+};
+const TWISTS=['Use only 3 colors.','Pastel palette only.','Rich jewel tones only.','Give yourself 20 minutes.','Use only the Crayon.','Silhouette first, then add one color.','Add hand lettering of its name.','Thick bold outlines.','No outlines: just shapes of color.','Use complementary colors from the Wheel.','Earth tones only.','Draw it tiny three times, then pick the best one.'];
+let ideaCat='Anything',idea=null;
+const pickR=a=>a[Math.floor(Math.random()*a.length)];
+function spinIdea(){const cat=ideaCat==='Anything'?pickR(Object.keys(IDEAS)):ideaCat;const I=IDEAS[cat];const set=pickR(['Pastel','Rich','Earth','Basic']);const cols=[...SETS[set]].sort(()=>Math.random()-.5).slice(0,5);
+ const verb={Character:'Draw',Scene:'Paint',Lettering:'Letter',Animation:'Animate'}[cat];idea={cat,text:`${verb} ${pickR(I.a)} ${pickR(I.b)}.`,twist:pickR(TWISTS),cols,set};
+ $('#idText').textContent=idea.text;$('#idTwist').textContent=idea.twist;$('#idCols').innerHTML=cols.map(c=>`<span style="background:${c}"></span>`).join('');$('#idSet').textContent=set+' colors'}
+function openIdeas(){$('#idCats').innerHTML=['Anything','Character','Scene','Lettering','Animation'].map(k=>`<button data-cat="${k}" class="${k===ideaCat?'on':''}">${k}</button>`).join('');spinIdea();$('#mIdea').hidden=false}
+$('#idCats').addEventListener('click',e=>{const b=e.target.closest('[data-cat]');if(!b)return;ideaCat=b.dataset.cat;document.querySelectorAll('#idCats button').forEach(x=>x.classList.toggle('on',x===b));spinIdea()});
+$('#idSpin').onclick=spinIdea;$('#idClose').onclick=()=>$('#mIdea').hidden=true;
+$('#idGo').onclick=async()=>{if(!idea)return;$('#mIdea').hidden=true;$('#mLessons').hidden=true;if(P){stopPlay();await saveNow()}const p=newProject('draw',idea.text.replace(/\.$/,'').slice(0,40));p.layers[0].name='Color';p.layers[1].name='Ink';
+ p.lesson={id:'idea',step:0,text:idea.text,twist:idea.twist,cols:idea.cols,cat:idea.cat};if(idea.cat==='Animation')for(let i=1;i<8;i++)p.frames.push({id:uid(),cv:{}});openEditor(p);touchMeta()};
+function ideaCourse(L){const tips={Character:'Start with 3 thumbnail sketches, each smaller than your palm. Pick the most interesting silhouette and build that one up.',Scene:'Block in big shapes for the background, middle and foreground on separate layers before adding any detail.',Lettering:'Pencil the skeleton letters first, check the spacing, then style them.',Animation:'This canvas has 8 frames ready. Draw the key poses first, then fill in between. Turn on onion skin.'};
+ return{id:'idea',name:'Idea',ref:null,steps:[{t:'Your prompt',say:L.text+'\nTwist: '+L.twist,tip:tips[L.cat]||'',cols:L.cols}]}}
+const getCourse=L=>L?(L.id==='idea'?ideaCourse(L):COURSES.find(x=>x.id===L.id)):null;
+
+const refCache={};
+async function refURL(C){if(!refCache[C.id]){const cv=mk(),cx=cv.getContext('2d');await C.ref(cx);refCache[C.id]=cv.toDataURL('image/jpeg',.88)}return refCache[C.id]}
+let hover=null;
+function drawGuides(){gctx.clearRect(0,0,W,H);if(!hover||playing||stroke)return;const f={eraser:2.2,marker:1.8,crayon:1.6,soft:2.4,nib:1.6,pen:1}[tool];
+ gctx.save();gctx.lineWidth=2.5;gctx.strokeStyle='rgba(255,255,255,.9)';const draw=()=>{gctx.beginPath();if(tool==='nib'){const k=.7071*size*1.6/2;gctx.moveTo(hover.x-k,hover.y+k);gctx.lineTo(hover.x+k,hover.y-k)}else if(f){gctx.arc(hover.x,hover.y,Math.max(2,size*f/2),0,7)}else{gctx.moveTo(hover.x-10,hover.y);gctx.lineTo(hover.x+10,hover.y);gctx.moveTo(hover.x,hover.y-10);gctx.lineTo(hover.x,hover.y+10)}gctx.stroke()};
+ draw();gctx.lineWidth=1.2;gctx.strokeStyle='rgba(0,0,0,.75)';draw();gctx.restore()}
+view.addEventListener('pointermove',e=>{if(e.pointerType==='pen'&&e.buttons===0&&!stroke){const p=pt(e);hover={x:p.x,y:p.y};req()}});
+view.addEventListener('pointerleave',()=>{if(hover){hover=null;req()}});
+view.addEventListener('pointerdown',()=>{hover=null},true);
+function layerByName(n){return P.layers.find(l=>l.name===n)}
+function applyUse(u){if(!u)return;if(u.tool)setTool(u.tool);if(u.size){size=u.size;$('#size').value=size}if(u.opac){alpha=u.opac/100;$('#opac').value=u.opac}if(u.color)setColor(u.color,true);if(u.layer){const L=layerByName(u.layer);if(L){lid=L.id;renderLayers()}}showDot()}
+function courseAct(a){if(!a)return;
+ if(a.do==='frames20'||a.do==='frames'){const n=a.n||20;while(P.frames.length<n)P.frames.push({id:uid(),cv:{}});renderFrames();touchMeta();toast(n+' frames ready');onion=true;$('#bOnion').classList.add('on')}
+ if(a.do==='guides'){let L=layerByName('Guidelines');if(!L){L={id:uid(),name:'Guidelines',visible:true,locked:true};P.layers.unshift(L);renderLayers()}const c=getCv(frame(),L.id,true),x=c.getContext('2d');x.clearRect(0,0,W,H);guideRows(x,30,W-30,40,'#7f95d8');changed(frame(),L.id);toast('Guidelines added')}}
+async function showLesson(){const box=$('#lesson');const C=getCourse(P.lesson);if(!C){box.hidden=true;return}
+ const k=P.lesson.step,st=C.steps[k];box.hidden=false;
+ $('#lStep').textContent='Step '+(k+1)+' of '+C.steps.length;$('#lTitle').textContent=st.t;
+ const tx=$('#lText');tx.innerHTML='';st.say.split('\n').forEach(t=>{const p=document.createElement('p');p.textContent=t;tx.appendChild(p)});if(st.tip){const p=document.createElement('p');p.className='tip';p.textContent='Tip: '+st.tip;tx.appendChild(p)}
+ $('#lCols').innerHTML=(st.cols||[]).map(c=>`<button data-c="${c}" style="background:${c}" aria-label="Color ${c}"></button>`).join('');$('#lCols').hidden=!st.cols;
+ $('#lUse').hidden=!st.use;$('#lAct').hidden=!st.act;if(st.act)$('#lAct').textContent=st.act.label;
+ $('#lBack').disabled=k===0;$('#lNext').textContent=k===C.steps.length-1?'Finish':'Next';
+ if(st.frame){if(P.frames.length<st.frame){while(P.frames.length<(C.frames||20))P.frames.push({id:uid(),cv:{}});renderFrames();touchMeta()}goFrame(st.frame-1);onion=true;$('#bOnion').classList.add('on')}
+ applyUse(st.use);$('#lRef').hidden=!C.ref;if(C.ref)$('#lRefImg').src=await refURL(C);fit();req()}
+$('#lCols').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(b)setColor(b.dataset.c,true)});
+$('#lUse').onclick=()=>{const C=getCourse(P.lesson);applyUse(C.steps[P.lesson.step].use);toast('Brush, color and layer set for this step')};
+$('#lAct').onclick=()=>{const C=getCourse(P.lesson);courseAct(C.steps[P.lesson.step].act)};
+$('#lNext').onclick=()=>{$('#lesson').scrollTop=0;const C=getCourse(P.lesson);if(P.lesson.step>=C.steps.length-1){P.lesson=null;$('#lesson').hidden=true;touchMeta();req();toast('Course complete');return}P.lesson.step++;touchMeta();showLesson();$('#side').scrollTop=0};
+$('#lBack').onclick=()=>{if(P.lesson.step>0){P.lesson.step--;touchMeta();showLesson()}};
+$('#lMin').onclick=()=>{const b=$('#lesson');b.classList.toggle('mini');$('#lMin').textContent=b.classList.contains('mini')?'+':'–';fit()};
+$('#lRef').onclick=async()=>{const C=getCourse(P.lesson);$('#refBig').src=await refURL(C);$('#mRef').hidden=false};
+$('#refClose').onclick=()=>$('#mRef').hidden=true;
+async function openLessons(){$('#courseIntro').hidden=true;$('#lsHead').hidden=false;$('#lessonList').hidden=false;$('#lsClose').hidden=false;
+ $('#lessonList').innerHTML='<button class="ideaBtn" id="lsIdea"><b>Stuck? Get an idea</b><small>Random prompts for characters, scenes, lettering and animation</small></button>'+TRACKS.map(([t,ids])=>`<h3 class="trk">${t}</h3><div class="trkGrid">${ids.map(id=>{const C=COURSES.find(x=>x.id===id);return `<button data-course="${C.id}"><img alt="" data-ref="${C.id}"><b>${esc(C.name)}</b><small>${C.steps.length} steps · about ${C.mins} min</small></button>`}).join('')}</div>`).join('');
+ $('#mLessons').hidden=false;$('#lsIdea').onclick=()=>openIdeas();
+ for(const C of COURSES){const im=$('#lessonList img[data-ref="'+C.id+'"]');if(im){im.src=await refURL(C)}}}
+let introC=null;
+$('#lessonList').addEventListener('click',async e=>{const b=e.target.closest('[data-course]');if(!b)return;const C=COURSES.find(x=>x.id===b.dataset.course);introC=C;
+ $('#ciImg').src=await refURL(C);$('#ciName').textContent=C.name;$('#ciBlurb').textContent=C.blurb;$('#ciMeta').textContent=C.steps.length+' steps · about '+C.mins+' min';
+ $('#ciSkills').innerHTML=C.skills.map(s=>`<li>${esc(s)}</li>`).join('');$('#lessonList').hidden=true;$('#lsHead').hidden=true;$('#courseIntro').hidden=false});
+$('#ciBack').onclick=()=>{$('#courseIntro').hidden=true;$('#lsHead').hidden=false;$('#lessonList').hidden=false};
+$('#ciStart').onclick=async()=>{const C=introC;if(!C)return;$('#mLessons').hidden=true;if(P){stopPlay();await saveNow()}
+ const p=newProject('draw',C.name);p.layers=C.layers.map(n=>({id:uid(),name:n,visible:true,locked:!!(C.locked&&C.locked.includes(n))}));p.lesson={id:C.id,step:0};
+ openEditor(p);touchMeta()};
+$('#lsClose').onclick=()=>$('#mLessons').hidden=true;
+$('#bLearn').onclick=()=>openLessons();
+
+/* ---------- photo to coloring page ---------- */
+let phImg=null,cpT=null,lineCv=null,phStyle='clean';
+$('#phStyle').addEventListener('click',e=>{const b=e.target.closest('[data-st]');if(!b)return;phStyle=b.dataset.st;document.querySelectorAll('#phStyle button').forEach(x=>x.classList.toggle('on',x===b));runLines()});
+function openPhoto(){phImg=null;lineCv=null;$('#phWork').hidden=true;$('#phGo').disabled=true;$('#mPhoto').hidden=false}
+$('#phCam').onclick=()=>$('#fCam').click();$('#phPick').onclick=()=>$('#fPick').click();
+$('#phCancel').onclick=()=>{$('#mPhoto').hidden=true};
+for(const id of ['#fCam','#fPick'])$(id).onchange=async e=>{const file=e.target.files[0];e.target.value='';if(!file)return;try{phImg=await fileImg(file)}catch(_){toast('That photo couldn\'t be opened');return}$('#phWork').hidden=false;runLines()};
+for(const id of ['#cpDetail','#cpThick','#cpClean'])$(id).oninput=()=>{clearTimeout(cpT);cpT=setTimeout(runLines,220)};
+function runLines(){if(!phImg)return;$('#cpBusy').textContent='Drawing the lines…';$('#phGo').disabled=true;
+ setTimeout(()=>{lineCv=(phStyle==='bold'?lineArt:cleanArt)(phImg,+$('#cpDetail').value,+$('#cpThick').value,+$('#cpClean').value);const pc=$('#cpPrev').getContext('2d');pc.fillStyle='#fff';pc.fillRect(0,0,W,H);pc.drawImage(lineCv,0,0);$('#cpBusy').textContent='';$('#phGo').disabled=false},30)}
+function boxH(s,d,w,h,r){const n=2*r+1;for(let y=0;y<h;y++){const o=y*w;let v=0;for(let k=-r;k<=r;k++)v+=s[o+Math.min(w-1,Math.max(0,k))];for(let x=0;x<w;x++){d[o+x]=v/n;v+=s[o+Math.min(w-1,x+r+1)]-s[o+Math.max(0,x-r)]}}}
+function boxV(s,d,w,h,r){const n=2*r+1;for(let x=0;x<w;x++){let v=0;for(let k=-r;k<=r;k++)v+=s[Math.min(h-1,Math.max(0,k))*w+x];for(let y=0;y<h;y++){d[y*w+x]=v/n;v+=s[Math.min(h-1,y+r+1)*w+x]-s[Math.max(0,y-r)*w+x]}}}
+function blur(a,w,h,sig){const r=Math.max(1,Math.round(sig));let s=Float32Array.from(a),t=new Float32Array(a.length);for(let i=0;i<3;i++){boxH(s,t,w,h,r);boxV(t,s,w,h,r)}return s}
+function cleanArt(im,detail,thick,clean){
+ const long=Math.max(im.width,im.height),ws=Math.min(1,(520+detail*55)/long);const w=Math.max(8,Math.round(im.width*ws)),h=Math.max(8,Math.round(im.height*ws));
+ const c=mk(w,h),x=c.getContext('2d',{willReadFrequently:true});x.fillStyle='#fff';x.fillRect(0,0,w,h);x.drawImage(im,0,0,w,h);
+ const d=x.getImageData(0,0,w,h).data;const n=w*h;let g=new Float32Array(n);const hist=new Uint32Array(256);
+ for(let i=0;i<n;i++){const v=.299*d[i*4]+.587*d[i*4+1]+.114*d[i*4+2];g[i]=v;hist[v|0]++}
+ let lo=0,hi=255,acc=0;for(let i=0;i<256;i++){acc+=hist[i];if(acc>n*.01){lo=i;break}}acc=0;for(let i=255;i>=0;i--){acc+=hist[i];if(acc>n*.01){hi=i;break}}
+ const span=Math.max(30,hi-lo);for(let i=0;i<n;i++)g[i]=Math.max(0,Math.min(255,(g[i]-lo)*255/span));
+ g=blur(g,w,h,Math.max(1,Math.round(w/420)));
+ const mag=new Float32Array(n),dir=new Uint8Array(n);
+ for(let y=1;y<h-1;y++)for(let x2=1;x2<w-1;x2++){const i=y*w+x2;
+  const gx=(g[i-w+1]+2*g[i+1]+g[i+w+1])-(g[i-w-1]+2*g[i-1]+g[i+w-1]),gy=(g[i+w-1]+2*g[i+w]+g[i+w+1])-(g[i-w-1]+2*g[i-w]+g[i-w+1]);
+  mag[i]=Math.hypot(gx,gy);let a=Math.atan2(gy,gx)*180/Math.PI;if(a<0)a+=180;dir[i]=a<22.5||a>=157.5?0:a<67.5?1:a<112.5?2:3}
+ const nms=new Float32Array(n);
+ for(let y=1;y<h-1;y++)for(let x2=1;x2<w-1;x2++){const i=y*w+x2,m=mag[i];if(!m)continue;const o=[1,w+1,w,w-1][dir[i]];if(m>=mag[i-o]&&m>=mag[i+o])nms[i]=m}
+ const hs=new Uint32Array(1024);let cnt=0;for(let i=0;i<n;i++)if(nms[i]>0){hs[Math.min(1023,nms[i]|0)]++;cnt++}
+ const want=cnt*(.05+detail*.022);let t=1023;acc=0;for(;t>0;t--){acc+=hs[t];if(acc>=want)break}
+ const hiT=Math.max(20,t),loT=hiT*.4;
+ const on=new Uint8Array(n),st=[];for(let i=0;i<n;i++)if(nms[i]>=hiT){on[i]=1;st.push(i)}
+ const nb8=j=>{const jx=j%w;return[jx>0?j-1:-1,jx<w-1?j+1:-1,j-w,j+w,jx>0?j-w-1:-1,jx<w-1?j-w+1:-1,jx>0?j+w-1:-1,jx<w-1?j+w+1:-1]};
+ while(st.length){const j=st.pop();for(const k of nb8(j))if(k>=0&&k<n&&!on[k]&&nms[k]>=loT){on[k]=1;st.push(k)}}
+ const minSz=Math.round((clean*4+2)*(w/600));
+ const lab=new Uint8Array(n);for(let i=0;i<n;i++){if(!on[i]||lab[i])continue;const comp=[i];lab[i]=1;st.push(i);
+  while(st.length){const j=st.pop();for(const k of nb8(j))if(k>=0&&k<n&&on[k]&&!lab[k]){lab[k]=1;st.push(k);comp.push(k)}}
+  if(comp.length<minSz)for(const k of comp)on[k]=0}
+ const sc=Math.min(W/im.width,H/im.height);const fw=Math.round(im.width*sc),fh=Math.round(im.height*sc);const k=fw/w;
+ const big=mk(fw,fh),bx=big.getContext('2d',{willReadFrequently:true});bx.fillStyle='#000';const r=(1.6+thick*1.1)/2;
+ bx.beginPath();for(let i=0;i<n;i++)if(on[i]){const px=(i%w+.5)*k,py=((i/w|0)+.5)*k;bx.moveTo(px+r,py);bx.arc(px,py,r,0,6.2832)}bx.fill();
+ const R=mk();R.getContext('2d').drawImage(big,(W-fw)/2,(H-fh)/2);return R}
+function lineArt(im,detail,thick,clean){
+ const long=Math.max(im.width,im.height),ws=Math.min(1,(380+detail*45)/long);const w=Math.max(8,Math.round(im.width*ws)),h=Math.max(8,Math.round(im.height*ws));
+ const c=mk(w,h),x=c.getContext('2d',{willReadFrequently:true});x.fillStyle='#fff';x.fillRect(0,0,w,h);x.drawImage(im,0,0,w,h);
+ const d=x.getImageData(0,0,w,h).data;const n=w*h;const g=new Float32Array(n);const hist=new Uint32Array(256);
+ for(let i=0;i<n;i++){const v=.299*d[i*4]+.587*d[i*4+1]+.114*d[i*4+2];g[i]=v;hist[v|0]++}
+ let lo=0,hi=255,acc=0;for(let i=0;i<256;i++){acc+=hist[i];if(acc>n*.01){lo=i;break}}acc=0;for(let i=255;i>=0;i--){acc+=hist[i];if(acc>n*.01){hi=i;break}}
+ const span=Math.max(30,hi-lo);for(let i=0;i<n;i++)g[i]=Math.max(0,Math.min(255,(g[i]-lo)*255/span));
+ const a1=blur(g,w,h,1),a2=blur(g,w,h,2),b1=blur(g,w,h,3),b2=blur(g,w,h,5);
+ const S=new Float32Array(n);for(let i=0;i<n;i++)S[i]=Math.max(a2[i]-a1[i],(b2[i]-b1[i])*.8);
+ const hs=new Uint32Array(512);for(let i=0;i<n;i++)hs[Math.max(0,Math.min(511,Math.round(S[i]*8)))]++;
+ const want=n*(.035+detail*.012);let t=511;acc=0;for(;t>0;t--){acc+=hs[t];if(acc>=want)break}
+ const hiT=Math.max(1.2,t/8),loT=hiT*.45;
+ const on=new Uint8Array(n),st=[];for(let i=0;i<n;i++)if(S[i]>=hiT){on[i]=1;st.push(i)}
+ while(st.length){const j=st.pop(),jx=j%w;for(const k of [jx>0?j-1:-1,jx<w-1?j+1:-1,j-w,j+w,jx>0?j-w-1:-1,jx<w-1?j-w+1:-1,jx>0?j+w-1:-1,jx<w-1?j+w+1:-1])if(k>=0&&k<n&&!on[k]&&S[k]>=loT){on[k]=1;st.push(k)}}
+ const minSz=Math.round(clean*clean*.9*(w/400)**2);
+ if(minSz>0){const lab=new Uint8Array(n);for(let i=0;i<n;i++){if(!on[i]||lab[i])continue;const comp=[i];lab[i]=1;st.push(i);
+  while(st.length){const j=st.pop(),jx=j%w;for(const k of [jx>0?j-1:-1,jx<w-1?j+1:-1,j-w,j+w])if(k>=0&&k<n&&on[k]&&!lab[k]){lab[k]=1;st.push(k);comp.push(k)}}
+  if(comp.length<minSz)for(const k of comp)on[k]=0}}
+ const out=x.createImageData(w,h);for(let i=0;i<n;i++)out.data[i*4+3]=on[i]?255:0;x.clearRect(0,0,w,h);x.putImageData(out,0,0);
+ const sc=Math.min(W/im.width,H/im.height);const fw=Math.round(im.width*sc),fh=Math.round(im.height*sc);
+ const big=mk(fw,fh),bx=big.getContext('2d',{willReadFrequently:true});bx.imageSmoothingEnabled=true;bx.imageSmoothingQuality='high';bx.filter='blur('+(fw/w*.6).toFixed(2)+'px)';bx.drawImage(c,0,0,fw,fh);bx.filter='none';
+ const bd=bx.getImageData(0,0,fw,fh);const cut=160-thick*22;for(let i=3;i<bd.data.length;i+=4){const v=bd.data[i];bd.data[i]=v<cut-30?0:v>cut+30?255:Math.round((v-cut+30)*255/60)}bx.putImageData(bd,0,0);
+ const R=mk();R.getContext('2d').drawImage(big,(W-fw)/2,(H-fh)/2);return R}
+$('#phGo').onclick=async()=>{if(!lineCv)return;$('#mPhoto').hidden=true;if(P){stopPlay();await saveNow()}
+ const p=newProject('color','Coloring page '+new Date().toLocaleDateString(undefined,{month:'short',day:'numeric'}));
+ p.layers[1].locked=true;p.frames[0].cv[p.layers[1].id]=lineCv;
+ const tc=mk();fitDraw(tc.getContext('2d'),phImg);p.trace={cv:tc,opacity:.35,visible:false};
+ openEditor(p);markDirty(p.frames[0],p.layers[1].id);dirty.add(p.id+'|x|trace');touchMeta();
+ setColor('#ff4f79');toast('Tap inside a shape to fill it. Lines are locked so you can\'t color over them.')};
+
+/* ---------- export ---------- */
+let dl=null,exBlob=null,exName='';
+(async()=>{try{dl=await window.claude?.use?.('downloads')}catch(_){dl=null}})();
+function flatWhite(f){const c=mk();const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,W,H);drawFrame(x,f);return c}
+const safeName=()=>P.name.replace(/[^\w\- ]+/g,'').trim()||'doodle';
+function showMedia(blob,ext){exBlob=blob;exName=safeName()+'.'+ext;const m=$('#exMedia');m.innerHTML='';const el=document.createElement('img');el.alt='Your art';el.src=URL.createObjectURL(blob);m.appendChild(el);
+ $('#exSave').hidden=true;$('#exShare').hidden=!(dl||canShare(blob));$('#exMsg').textContent='';$('#exHow').hidden=false}
+function canShare(b){try{if(document.featurePolicy&&!document.featurePolicy.allowsFeature('web-share'))return false;return !!(navigator.canShare&&navigator.canShare({files:[new File([b],'x.'+(b.type==='image/gif'?'gif':'png'),{type:b.type})]}))}catch(_){return false}}
+function pickKind(id){document.querySelectorAll('#exKind button').forEach(b=>b.classList.toggle('on',b.id===id))}
+function exPic(){pickKind('exPic');flatWhite(frame()).toBlob(b=>showMedia(b,'png'),'image/png')}
+function exStrip(){pickKind('exStrip');const n=P.frames.length,cols=Math.min(4,n),rows=Math.ceil(n/cols),tw=400,th=300;const c=mk(cols*tw+(cols+1)*12,rows*(th+40)+12);const x=c.getContext('2d');x.fillStyle='#f2f2f4';x.fillRect(0,0,c.width,c.height);x.font='600 20px Inter,sans-serif';x.fillStyle='#151518';
+ P.frames.forEach((f,i)=>{const cx=12+(i%cols)*(tw+12),cy=12+Math.floor(i/cols)*(th+40);x.drawImage(flatWhite(f),cx,cy,tw,th);x.fillText(String(i+1),cx+6,cy+th+28)});c.toBlob(b=>showMedia(b,'png'),'image/png')}
+function gifIndex(d){const n=d.length/4,o=new Uint8Array(n);for(let i=0;i<n;i++){const j=i*4;o[i]=Math.round(d[j]*5/255)*42+Math.round(d[j+1]*6/255)*6+Math.round(d[j+2]*5/255)}return o}
+function lzw(idx,out){const min=8,clear=256,eoi=257;let size=9,next=258,cur=0,bits=0;const dict=new Map();const bytes=[];
+ const emit=c=>{cur|=c<<bits;bits+=size;while(bits>=8){bytes.push(cur&255);cur>>>=8;bits-=8}};
+ emit(clear);let pre=idx[0];
+ for(let i=1;i<idx.length;i++){const k=idx[i],key=(pre<<8)|k,v=dict.get(key);if(v!==undefined){pre=v;continue}
+  emit(pre);if(next===4096){emit(clear);dict.clear();next=258;size=9}else{if(next>=(1<<size))size++;dict.set(key,next++)}pre=k}
+ emit(pre);emit(eoi);if(bits>0)bytes.push(cur&255);
+ out.push(min);for(let i=0;i<bytes.length;i+=255){const ch=bytes.slice(i,i+255);out.push(ch.length);for(const b of ch)out.push(b)}out.push(0)}
+function makeGif(frames,w,h,delay){const o=[];const s=t=>{for(const ch of t)o.push(ch.charCodeAt(0))};const u16=v=>o.push(v&255,v>>8&255);
+ s('GIF89a');u16(w);u16(h);o.push(0xF7,0,0);
+ for(let i=0;i<256;i++){if(i<252){o.push(Math.round(Math.floor(i/42)*255/5),Math.round(Math.floor(i/6)%7*255/6),Math.round(i%6*255/5))}else o.push(0,0,0)}
+ o.push(0x21,0xFF,11);s('NETSCAPE2.0');o.push(3,1,0,0,0);
+ for(const f of frames){o.push(0x21,0xF9,4,0);u16(delay);o.push(0,0);o.push(0x2C);u16(0);u16(0);u16(w);u16(h);o.push(0);lzw(gifIndex(f),o)}
+ o.push(0x3B);return new Blob([new Uint8Array(o)],{type:'image/gif'})}
+function exGif(){pickKind('exGif');if(P.frames.length<2){$('#exMedia').innerHTML='';$('#exHow').hidden=true;$('#exSave').hidden=$('#exShare').hidden=true;$('#exMsg').textContent='Add more frames first, then make a moving cartoon.';return}
+ $('#exMsg').textContent='Making your cartoon…';$('#exMedia').innerHTML='';
+ setTimeout(()=>{const w=600,h=450,c=mk(w,h),x=c.getContext('2d',{willReadFrequently:true});const fr=P.frames.map(f=>{x.drawImage(flatWhite(f),0,0,w,h);return x.getImageData(0,0,w,h).data});
+  showMedia(makeGif(fr,w,h,Math.max(2,Math.round(100/P.fps))),'gif')},30)}
+$('#bExport').onclick=()=>{stopPlay();$('#mExport').hidden=false;$('#exMedia').innerHTML='';P.frames.length>1?exGif():exPic()};
+$('#exPic').onclick=exPic;$('#exGif').onclick=exGif;$('#exStrip').onclick=exStrip;
+$('#exClose').onclick=()=>{$('#mExport').hidden=true;$('#exMedia').innerHTML=''};
+$('#exShare').onclick=async()=>{if(!exBlob)return;const file=new File([exBlob],exName,{type:exBlob.type});
+ if(canShare(exBlob)){try{await navigator.share({files:[file]});return}catch(err){if(err&&err.name==='AbortError')return}}
+ if(!dl){$('#exMsg').textContent='Press and hold the picture, then tap Share.';return}
+ try{await dl.save({filename:exName,data:exBlob});$('#exMsg').textContent='Pick Messages, Mail or Messenger in the menu that opened. In Safari it goes to Files instead: open it there and tap Share.'}catch(err){$('#exMsg').textContent=err&&err.code==='declined'?'Cancelled.':'That didn\'t work here. Press and hold the picture, then tap Share.'}};
+$('#exCopy').onclick=async()=>{if(!exBlob)return;try{await navigator.clipboard.write([new ClipboardItem({[exBlob.type]:exBlob})]);$('#exMsg').textContent='Copied! Open Messages, Mail or Messenger and paste it.'}catch(_){$('#exMsg').textContent='Copying didn\'t work here. Press and hold the picture, then tap Copy or Share.'}};
+$('#exSave').onclick=async()=>{if(!dl||!exBlob)return;try{await dl.save({filename:exName,data:exBlob});$('#exMsg').textContent='Saved a copy.'}catch(err){$('#exMsg').textContent=err&&err.code==='declined'?'Not saved.':'Saving didn\'t work here.'}};
+
+
+/* button names */
+let showNames=false;try{showNames=localStorage.getItem('dd-names')==='1'}catch(_){}
+function updNames(){document.body.classList.toggle('icons',!showNames);$('#setNames').textContent='Button names: '+(showNames?'always show':'show when pressed');$('#setNames').classList.toggle('on',showNames)}
+$('#setNames').onclick=()=>{showNames=!showNames;try{localStorage.setItem('dd-names',showNames?'1':'0')}catch(_){}updNames()};
+let tipT;document.addEventListener('pointerdown',e=>{const b=e.target.closest('[data-tip]');const t=$('#tip');if(!b||showNames){t.hidden=true;return}
+ t.textContent=b.dataset.tip;t.hidden=false;const r=b.getBoundingClientRect(),tw=t.offsetWidth,th=t.offsetHeight;
+ let x=r.left+r.width/2-tw/2,y=r.top-th-6;if(b.closest('#tools')){x=r.right+8;y=r.top+r.height/2-th/2}else if(y<4)y=r.bottom+6;
+ t.style.left=Math.max(4,Math.min(innerWidth-tw-4,x))+'px';t.style.top=y+'px';clearTimeout(tipT);tipT=setTimeout(()=>t.hidden=true,1400)},true);
+updNames();
+/* ---------- start ---------- */
+renderPal();setTool('pen');setColor('#151518',true);showDot();updFinger();
+openDB().then(d=>{idb=d;$('#storeWarn').hidden=!!d;showHome()});
+}
+</script>
+<script>if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))</script>
+</body>
+</html>
